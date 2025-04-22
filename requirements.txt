@@ -1,1 +1,4 @@
 xdotool
+opencv-python
+numpy
+pathlib
