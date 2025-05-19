@@ -2,3 +2,4 @@ xdotool
 opencv-python
 numpy
 pathlib
+qemu.qmp
