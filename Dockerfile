@@ -6,7 +6,7 @@ RUN apt update && apt install -y \
     socat \
     && apt clean
 
-COPY dos_cd/FD14LIVE.iso .
+COPY drives .
 COPY main.py .
 COPY run.py .
 COPY requirements.txt .

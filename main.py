@@ -7,7 +7,7 @@ qemu_process = subprocess.Popen(
   "-serial", "unix:/tmp/qemu_serial,server,nowait",
   "-qmp", "unix:/tmp/qmp.sock,server,nowait",
   "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
-  "-drive", "file=tyagunov/test.IMA,format=raw,if=floppy", 
+  "-drive", "file=tyagunov/2_sem.IMA,format=raw,if=floppy", 
   "-boot", "d", 
   "-m", "24", 
   "-vga", "std", 
