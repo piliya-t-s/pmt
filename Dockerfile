@@ -6,14 +6,14 @@ RUN apt update && apt install -y \
     socat \
     && apt clean
 
-COPY drives drives
 
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt --break-system-packages
+
+COPY drives drives
 COPY main.py .
 COPY run.py .
 COPY modules modules
-COPY requirements.txt .
-
-RUN pip install --no-cache-dir -r requirements.txt --break-system-packages
 
 EXPOSE 5900
 

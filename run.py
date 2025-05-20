@@ -20,12 +20,11 @@ send_key(sock, list("test"))
 output = sock.recv(4096)
 print(output.decode())
 
-
-sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : 2 } }, { "type": "rel", "data" : { "axis": "y", "value" : 3 } } ] } }')
-
 for i in range(61):
     send_key(sock, ["0"])
     send_key(sock, ["dot"])
     send_key(sock, ["2"])
     send_key(sock, ["tab"])
     time.sleep(0.1)
+
+sock.sendall(b'{"execute": "human-monitor-command",   "arguments": {    "command-line": "savevm my_snapshot"} }')
