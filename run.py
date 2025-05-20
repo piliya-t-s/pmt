@@ -28,3 +28,6 @@ for i in range(61):
     time.sleep(0.1)
 
 sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm quicksnap" }}')
+
+
+make_save(sock, "o")

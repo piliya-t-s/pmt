@@ -3,12 +3,13 @@ import subprocess
 # Start QEMU process with QMP socket enabled
 qemu_process = subprocess.Popen(
 [ "qemu-system-i386", 
-  "-cdrom", "drives/FD14LIVE.iso",
+  # "-cdrom", "drives/FD14LIVE.iso", # installer
   "-serial", "unix:/tmp/qemu_serial,server,nowait",
   "-qmp", "unix:/tmp/qmp.sock,server,nowait",
   # "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
-  "-hda", "drives/msdos_tyag.qcow2", 
-  # "-drive", "file=drives/2_sem.IMA,format=raw,if=floppy,index=1",
+  "-hda", "drives/msdos_clean.qcow2", 
+  # "-fda", "drives/tyag.IMA",
+  "-hdb", "drives/tyag.qcow2",
   # "-boot", "c", 
   "-icount", "shift=7,align=off,sleep=off",
   "-m", "24", 
@@ -19,6 +20,11 @@ qemu_process = subprocess.Popen(
   # "-snapshot"
   ]
 )
+
+# почему то ему нужно постоянное 
+# присутствие проги на флоппике
+# даже если его перенести на бут диск
+
 
 while(1):
     pass

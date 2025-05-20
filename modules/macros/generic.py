@@ -1,7 +1,6 @@
 def send_key(sock, keys):
     """ keys - string or array of nums and chars"""
 
-
     if type(keys) is str:
         keys= list(keys)
   
@@ -15,7 +14,12 @@ def send_key(sock, keys):
                 k = "dot"
             if k == ",":
                 k = "comma"
+            if k == " ":
+                k = "space"
+            if k == "\\":
+                k = "backslash"
             keylist = keylist + '{"type": "qcode", "data": "' + k + '"},'
+
     msg = '{"execute": "send-key", "arguments": {"keys": [' + keylist[:-1] + ']}}'
     
     # print(msg)
@@ -33,14 +37,13 @@ def move_mouse_rel(sock, x, y):
 
 # MOVE TO AUTOEXEC LATER
 def start_prog(sock):
-    send_key(sock, ["b"])
-    send_key(sock, ["shift", "semicolon"])
-    send_key(sock, [28])
-    send_key(sock, "tl.bat")
-    send_key(sock, [28])
+    send_key(sock, "tyagunov\\tl.bat")
+
 
 def make_save(sock, name):
-    sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + name + '" }}')
+    msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + str(name) + '" }}'
+    sock.sendall(msg.encode())
 
 def load_save(sock, name):
-    sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "loadvm ' + name + '" }}')
+    msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "loadvm ' + str(name) + '" }}'
+    sock.sendall(msg.encode())

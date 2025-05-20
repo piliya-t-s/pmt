@@ -9,6 +9,7 @@ RUN apt update && apt install -y \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt --break-system-packages
 
+COPY tyagunov_sources tyagunov_sources
 COPY drives drives
 COPY main.py .
 COPY run.py .
