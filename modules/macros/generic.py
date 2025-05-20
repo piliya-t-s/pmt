@@ -39,3 +39,8 @@ def start_prog(sock):
     send_key(sock, "tl.bat")
     send_key(sock, [28])
 
+def make_save(sock, name):
+    sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + name + '" }}')
+
+def load_save(sock, name):
+    sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "loadvm ' + name + '" }}')

@@ -1,6 +1,6 @@
 import socket
 import time
-from modules.prog_macros.generic import *
+from modules.macros.generic import *
 
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 sock.connect('/tmp/qmp.sock')
