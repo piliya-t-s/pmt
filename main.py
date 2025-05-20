@@ -7,7 +7,7 @@ qemu_process = subprocess.Popen(
   "-serial", "unix:/tmp/qemu_serial,server,nowait",
   "-qmp", "unix:/tmp/qmp.sock,server,nowait",
   # "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
-  "-hda", "drives/msdos_tyag", 
+  "-hda", "drives/msdos_tyag.qcow2", 
   # "-drive", "file=drives/2_sem.IMA,format=raw,if=floppy,index=1",
   # "-boot", "c", 
   "-icount", "shift=7,align=off,sleep=off",
@@ -23,8 +23,3 @@ qemu_process = subprocess.Popen(
 while(1):
     pass
 
-import os
-
-directory = 'drives'
-files = [f for f in os.listdir(directory) if os.path.isfile(os.path.join(directory, f))]
-print(files)

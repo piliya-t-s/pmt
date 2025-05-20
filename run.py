@@ -15,7 +15,7 @@ time.sleep(1)
 # Read program output
 output = sock.recv(4096)
 print(output.decode())
-send_key(sock, list("test"))
+send_key(sock, list("test"))    
 
 output = sock.recv(4096)
 print(output.decode())
@@ -27,4 +27,4 @@ for i in range(61):
     send_key(sock, ["tab"])
     time.sleep(0.1)
 
-sock.sendall(b'{"execute": "human-monitor-command",   "arguments": {    "command-line": "savevm my_snapshot"} }')
+sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm quicksnap" }}')
