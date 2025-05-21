@@ -8,7 +8,7 @@ time.sleep(1)  # wait for DOS prompt
 
 
 sock.sendall(b'{"execute":"qmp_capabilities"}')
-time.sleep(1)
+# time.sleep(1)
 
 
 
@@ -27,7 +27,9 @@ for i in range(61):
     send_key(sock, ["tab"])
     time.sleep(0.1)
 
-sock.sendall(b'{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm quicksnap" }}')
+sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "console": 0, "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 400 } }, { "type": "abs", "data" : { "axis": "y", "value" : 400 } } ] } }')
 
 
-make_save(sock, "o")
+
+make_save(sock, "1")
+load_save(sock, "2")

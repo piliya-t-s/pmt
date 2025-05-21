@@ -16,7 +16,9 @@ qemu_process = subprocess.Popen(
   "-vga", "std", 
   "-vnc", ":0", 
   "-device", "piix3-usb-uhci", 
-  "-device", "usb-mouse",
+  # "-device", "usb-mouse",
+  "-device", "usb-tablet",
+  "-incoming", "exec:cat /drives/tyag_vmstate"
   # "-snapshot"
   ]
 )

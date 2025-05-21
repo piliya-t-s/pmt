@@ -35,11 +35,6 @@ def move_mouse_rel(sock, x, y):
 
     return msg
 
-# MOVE TO AUTOEXEC LATER
-def start_prog(sock):
-    send_key(sock, "tyagunov\\tl.bat")
-
-
 def make_save(sock, name):
     msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + str(name) + '" }}'
     sock.sendall(msg.encode())
@@ -47,3 +42,18 @@ def make_save(sock, name):
 def load_save(sock, name):
     msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "loadvm ' + str(name) + '" }}'
     sock.sendall(msg.encode())
+
+def l_click(sock):
+    sock.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn", "data" : { "down": true, "button": "left" } } ] } }')
+    sock.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
+
+
+
+
+# save vmstate
+# sock.sendall(b'{"execute": "migrate",   "arguments": {     "uri": "exec:cat > /vmstate.dump"}}')
+
+# я могу загружать при запуске системы состояние из файла
+# но не могу в него возвращаться используя тот же файл
+# поэтому при запуске мне нужно сразу делать внутренний hmp квиксейв
+# потому что по ним уже можно загружаться
