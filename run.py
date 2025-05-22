@@ -57,4 +57,4 @@ qemu_process = subprocess.Popen(
 # 
 
 send_key(sock, ['esc'])
-fill_param_platform(sock, [2.22, 33.333, 5.555, 6.666])
+fill_param_platform(sock, [1.234]*61)

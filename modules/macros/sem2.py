@@ -16,6 +16,10 @@ def fill_param_platform(sock, values):
     l_click(sock)
     time.sleep(0.01)
     fill_table(sock, values)
-    time.sleep(0.01 * len(values))
+    time.sleep(0.01)
     send_key(sock, ['kp_enter'])
 
+def hover_to_system_upr(sock):
+    hover_to_modelirovanie(sock)
+    l_click(sock)
+    move_mouse_rel(sock, 0, 17)

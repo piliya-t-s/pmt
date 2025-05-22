@@ -1,3 +1,5 @@
+import time
+
 def send_key(sock, keys):
     """ keys - string or array of nums and chars"""
 
@@ -51,7 +53,7 @@ def fill_table(sock, values):
     for i in values:
         send_key(sock, str(round(i, 3)))
         send_key(sock, ['tab'])
-
+        time.sleep(0.005 * len(str(i)))
 
 # save vmstate
 # sock.sendall(b'{"execute": "migrate",   "arguments": {     "uri": "exec:cat > /vmstate.dump"}}')
