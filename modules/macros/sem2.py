@@ -39,3 +39,31 @@ def fill_system_upr(sock, values):
     fill_table(sock, values)
     time.sleep(0.01)
     send_key(sock, ['kp_enter'])
+
+def hover_to_trajectory(sock):
+    hover_to_modelirovanie(sock)
+    l_click(sock)
+    time.sleep(0.01) # без этого клик регается на открытие
+    move_mouse_rel(sock, 0, 25)
+
+def fill_trajectory(sock, values):
+    if len(values) != 5: 
+        print("в параметрах траектории должно быть 5 значений, передано " + str(len(values)))
+    
+    hover_to_trajectory(sock)
+    time.sleep(0.01)
+    l_click(sock)
+    time.sleep(0.01)
+    move_mouse_rel(sock, 15, 0)
+    # выбор траектории
+    if values[0] == 0: move_mouse_rel(sock, 0, 32)
+    else: move_mouse_rel(sock, 0, 36)
+    
+    time.sleep(0.01)
+    l_click(sock)
+    time.sleep(0.01)
+    send_key(sock, ['tab'])
+    time.sleep(0.01)
+    fill_table(sock, values[1:])
+    time.sleep(0.01)
+    # send_key(sock, ['kp_enter'])
