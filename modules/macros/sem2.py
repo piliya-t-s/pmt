@@ -12,6 +12,9 @@ def hover_to_param_platform(sock):
     move_mouse_rel(sock, 0, 15)
 
 def fill_param_platform(sock, values):
+    if len(values) != 61: 
+        print("в параметрах платформы должно быть 61 значение, передано " + str(len(values)))
+    
     hover_to_param_platform(sock)
     l_click(sock)
     time.sleep(0.01)
@@ -19,7 +22,20 @@ def fill_param_platform(sock, values):
     time.sleep(0.01)
     send_key(sock, ['kp_enter'])
 
+
 def hover_to_system_upr(sock):
     hover_to_modelirovanie(sock)
     l_click(sock)
+    time.sleep(0.01) # без этого клик регается на открытие
     move_mouse_rel(sock, 0, 17)
+
+def fill_system_upr(sock, values):
+    if len(values) != 16: 
+        print("в параметрах СУ должно быть 16 значений, передано " + str(len(values)))
+    
+    hover_to_system_upr(sock)
+    l_click(sock)
+    time.sleep(0.01)
+    fill_table(sock, values)
+    time.sleep(0.01)
+    send_key(sock, ['kp_enter'])
