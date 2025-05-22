@@ -1,15 +1,13 @@
 import socket
 import time
 from modules.macros.generic import *
+from modules.macros.sem2 import *
+import subprocess
 
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 sock.connect('/tmp/qmp.sock')
 time.sleep(1)  # wait for DOS prompt
-
-
 sock.sendall(b'{"execute":"qmp_capabilities"}')
-# time.sleep(1)
-
 
 
 # Read program output
@@ -27,9 +25,36 @@ for i in range(61):
     send_key(sock, ["tab"])
     time.sleep(0.1)
 
-sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "console": 0, "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 400 } }, { "type": "abs", "data" : { "axis": "y", "value" : 400 } } ] } }')
 
-
-
+# надо попробовать дрова поставить
+send_key(sock, ["right"])
 make_save(sock, "1")
 load_save(sock, "2")
+
+qemu_process = subprocess.Popen(
+[ "qemu-system-i386", 
+  # "-cdrom", "drives/FD14LIVE.iso", # installer
+  "-serial", "unix:/tmp/qemu_serial,server,nowait",
+  "-qmp", "unix:/tmp/qmp.sock,server,nowait",
+  # "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
+  "-hda", "drives/msdos_clean.qcow2", 
+  # "-fda", "drives/tyag.IMA",
+  "-hdb", "drives/tyag.qcow2",
+  "-icount", "shift=7,align=off,sleep=off",
+  # "-fda","/drives/cutemouse.IMA",
+  "-m", "24", 
+  "-vga", "std", 
+  "-vnc", ":0", 
+  "-device", "piix3-usb-uhci", 
+  "-device", "usb-mouse",
+  # "-device", "usb-tablet"
+  # "-device", "ps2mouse",
+  "-incoming", "exec:cat /drives/tyag_vmstate"
+  # "-snapshot"
+  ]
+)
+
+# 
+
+send_key(sock, ['esc'])
+fill_param_platform(sock, [2.22, 33.333, 5.555, 6.666])

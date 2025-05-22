@@ -30,9 +30,9 @@ def send_key(sock, keys):
 def move_mouse_rel(sock, x, y):
     msg = '{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : ' + str(x) + \
     ' } }, { "type": "rel", "data" : { "axis": "y", "value" : ' + str(y) + ' } } ] } }'
-
+    
     sock.sendall(msg.encode())
-
+    
     return msg
 
 def make_save(sock, name):
@@ -47,7 +47,10 @@ def l_click(sock):
     sock.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn", "data" : { "down": true, "button": "left" } } ] } }')
     sock.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
 
-
+def fill_table(sock, values):
+    for i in values:
+        send_key(sock, str(round(i, 3)))
+        send_key(sock, ['tab'])
 
 
 # save vmstate
@@ -57,3 +60,7 @@ def l_click(sock):
 # но не могу в него возвращаться используя тот же файл
 # поэтому при запуске мне нужно сразу делать внутренний hmp квиксейв
 # потому что по ним уже можно загружаться
+
+# с таблетом мышь работает только с дровами 
+# но абсолютное значение командой все равно не ставится
+# sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 0 } }, { "type": "abs", "data" : { "axis": "y", "value" : 0 } } ] } }')
