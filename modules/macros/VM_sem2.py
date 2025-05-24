@@ -1,4 +1,4 @@
-from modules.macros.VM import *
+from modules.macros.VM import VM
 import time
 
 class VM_sem2(VM):
@@ -51,14 +51,16 @@ class VM_sem2(VM):
         if len(values) != 5: 
             print("в параметрах траектории должно быть 5 значений, передано " + str(len(values)))
         
-        self.hover_to_trajectory(self)
+        self.hover_to_trajectory()
         time.sleep(0.01)
         self.l_click()
         time.sleep(0.01)
         self.move_mouse_rel(15, 0)
         # выбор траектории
-        if values[0] == 0: self.move_mouse_rel(0, 32)
-        else: self.move_mouse_rel(0, 36)
+        if values[0] == 0: 
+            self.move_mouse_rel(0, 32)
+        else: 
+            self.move_mouse_rel(0, 36)
         
         time.sleep(0.01)
         self.l_click()
@@ -68,3 +70,10 @@ class VM_sem2(VM):
         self.fill_table(values[1:])
         time.sleep(0.01)
         self.send_key(['kp_enter'])
+    
+    def run(self, values):
+        self.fill_param_platform(values[:61])
+        time.sleep(0.01)
+        self.fill_system_upr(values[61:77])
+        time.sleep(0.01)
+        self.fill_trajectory(values[77:])

@@ -90,9 +90,9 @@ class VM:
             self.send_key(['tab'])
             time.sleep(0.005 * len(str(i)))
 
-    def screendump(self, path):
+    def screendump(self, name):
         msg = '{ "execute": "screendump", \
-        "arguments": { "filename": "/scrdumps/' + path + '" } }'
+        "arguments": { "filename": "/scrdumps/' + self._id + name + '" } }'
         
         self._socket.sendall(msg.encode())
 
@@ -108,3 +108,26 @@ class VM:
 # с таблетом мышь работает только с дровами 
 # но абсолютное значение командой все равно не ставится
 # sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 0 } }, { "type": "abs", "data" : { "axis": "y", "value" : 0 } } ] } }')
+
+# qemu_process = subprocess.Popen(
+# [ "qemu-system-i386", 
+#   # "-cdrom", "drives/FD14LIVE.iso", # installer
+#   # "-serial", "unix:/tmp/qemu_serial,server,nowait",
+#   "-qmp", "unix:/tmp/qmp.sock,server,nowait",
+#   # "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
+#   "-hda", "drives/msdos_clean.qcow2", 
+#   # "-fda", "drives/tyag.IMA",
+#   "-hdb", "drives/tyag.qcow2",
+#   "-icount", "shift=7,align=off,sleep=off",
+#   # "-fda","/drives/cutemouse.IMA",
+#   "-m", "24", 
+#   "-vga", "std", 
+#   "-vnc", ":0", 
+#   "-device", "piix3-usb-uhci", 
+#   "-device", "usb-mouse",
+#   # "-device", "usb-tablet"
+#   # "-device", "ps2mouse",
+#   "-incoming", "exec:cat /drives/tyag_vmstate"
+#   # "-snapshot"
+#   ]
+# )
