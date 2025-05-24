@@ -1,0 +1,110 @@
+import time
+import subprocess
+import os
+import socket
+
+class VM:
+    def __init__(self, vmstate=None):
+        if vmstate is None:
+            vmstate = "tyag2sem_vmstate"
+        
+        id = os.urandom(2).hex()
+        qemu_process = subprocess.Popen(
+        [ "qemu-system-i386", 
+        "-qmp", "unix:/tmp/qmp" + id +".sock,server,nowait",
+        "-hda", "drives/msdos_clean.qcow2", 
+        "-hdb", "drives/tyag.qcow2",
+        "-icount", "shift=7,align=off,sleep=off",
+        "-m", "24", 
+        "-vga", "std", 
+        "-vnc", ":0", 
+        "-device", "piix3-usb-uhci", 
+        "-device", "usb-mouse",
+        "-incoming", "exec:cat /drives/" + vmstate
+        ]
+        )
+
+
+        time.sleep(0.25)  # wait for DOS prompt
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect('/tmp/qmp' + id + '.sock')
+        time.sleep(0.25)
+        sock.sendall(b'{"execute":"qmp_capabilities"}')
+
+        self._process = qemu_process
+        self._id = id
+        self._socket = sock
+
+    def send_key(self, keys):
+        """ keys - string or array of nums and chars"""
+
+        if type(keys) is str:
+            keys= list(keys)
+    
+        keylist = ""
+
+        for k in keys:
+            if type(k) is int:
+                keylist = keylist + '{"type": "number", "data":' + str(k) + '},'
+            if type(k) is str:
+                if k == ".":
+                    k = "dot"
+                if k == ",":
+                    k = "comma"
+                if k == " ":
+                    k = "space"
+                if k == "\\":
+                    k = "backslash"
+                keylist = keylist + '{"type": "qcode", "data": "' + k + '"},'
+
+        msg = '{"execute": "send-key", "arguments": {"keys": [' + keylist[:-1] + ']}}'
+        
+        # print(msg)
+        self._socket.sendall(msg.encode())
+
+        return msg
+
+    def move_mouse_rel(self, x, y):
+        msg = '{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : ' + str(x) + \
+        ' } }, { "type": "rel", "data" : { "axis": "y", "value" : ' + str(y) + ' } } ] } }'
+        
+        self._socket.sendall(msg.encode())
+        
+        return msg
+
+    def make_save(self, name):
+        msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + str(name) + '" }}'
+        self._socket.sendall(msg.encode())
+
+    def load_save(self, name):
+        msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "loadvm ' + str(name) + '" }}'
+        self._socket.sendall(msg.encode())
+
+    def l_click(self):
+        self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn", "data" : { "down": true, "button": "left" } } ] } }')
+        self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
+
+    def fill_table(self, values):
+        for i in values:
+            self.send_key(str(round(i, 3)))
+            self.send_key(['tab'])
+            time.sleep(0.005 * len(str(i)))
+
+    def screendump(self, path):
+        msg = '{ "execute": "screendump", \
+        "arguments": { "filename": "/scrdumps/' + path + '" } }'
+        
+        self._socket.sendall(msg.encode())
+
+
+# save vmstate
+# sock.sendall(b'{"execute": "migrate",   "arguments": {     "uri": "exec:cat > /vmstate.dump"}}')
+
+# я могу загружать при запуске системы состояние из файла
+# но не могу в него возвращаться используя тот же файл
+# поэтому при запуске мне нужно сразу делать внутренний hmp квиксейв
+# потому что по ним уже можно загружаться
+
+# с таблетом мышь работает только с дровами 
+# но абсолютное значение командой все равно не ставится
+# sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 0 } }, { "type": "abs", "data" : { "axis": "y", "value" : 0 } } ] } }')
