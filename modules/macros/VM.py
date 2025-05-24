@@ -6,7 +6,7 @@ import socket
 class VM:
     def __init__(self, vmstate=None):
         if vmstate is None:
-            vmstate = "tyag2sem_vmstate"
+            vmstate = "sem2_vm"
         
         id = os.urandom(2).hex()
         qemu_process = subprocess.Popen(
@@ -24,7 +24,8 @@ class VM:
         ]
         )
 
-
+        
+        self._socket.sendall(b'{ "execute": "cont" }')
         time.sleep(0.25)  # wait for DOS prompt
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.connect('/tmp/qmp' + id + '.sock')
@@ -49,6 +50,8 @@ class VM:
             if type(k) is str:
                 if k == ".":
                     k = "dot"
+                if k == "-":
+                    k = "minus"
                 if k == ",":
                     k = "comma"
                 if k == " ":
@@ -61,8 +64,9 @@ class VM:
         
         # print(msg)
         self._socket.sendall(msg.encode())
-
-        return msg
+        output = self._socket.recv(4096)
+        time.sleep(0.05)
+        return output.decode()
 
     def move_mouse_rel(self, x, y):
         msg = '{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : ' + str(x) + \
@@ -70,7 +74,9 @@ class VM:
         
         self._socket.sendall(msg.encode())
         
-        return msg
+        output = self._socket.recv(4096)
+        time.sleep(0.05)
+        return output.decode()
 
     def make_save(self, name):
         msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + str(name) + '" }}'
@@ -84,11 +90,19 @@ class VM:
         self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn", "data" : { "down": true, "button": "left" } } ] } }')
         self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
 
+        output = self._socket.recv(4096)
+        time.sleep(0.05)
+        return output.decode()
+
     def fill_table(self, values):
         for i in values:
             self.send_key(str(round(i, 3)))
             self.send_key(['tab'])
-            time.sleep(0.005 * len(str(i)))
+            time.sleep(0.01 * len(str(i)))
+        
+        output = self._socket.recv(4096)
+        return output.decode()
+            
 
     def screendump(self, name):
         msg = '{ "execute": "screendump", \

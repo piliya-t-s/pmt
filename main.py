@@ -1,5 +1,9 @@
 import socket
 import os
+from modules.macros.VM_sem2 import VM_sem2
+from modules.eval_graph import *
+
+# vm = VM_sem2()
 
 socket_path = '/tmp/my_socket'
 
