@@ -8,7 +8,7 @@ import subprocess
 qemu_process = subprocess.Popen(
 [ "qemu-system-i386", 
   # "-cdrom", "drives/FD14LIVE.iso", # installer
-  "-serial", "unix:/tmp/qemu_serial,server,nowait",
+  # "-serial", "unix:/tmp/qemu_serial,server,nowait",
   "-qmp", "unix:/tmp/qmp.sock,server,nowait",
   # "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
   "-hda", "drives/msdos_clean.qcow2", 

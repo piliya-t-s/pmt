@@ -26,10 +26,11 @@ def get_shape_mask(img, color):
     return res
 
 
-def get_error_mask(img):
+def get_error_mask(img_path):
     '''img - картинка скрин выхода'''
     res = 0
 
+    img = cv2.imread(img_path)
     # маска для траектории
     red = np.array([255,
                     85,

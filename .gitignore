@@ -3,3 +3,7 @@
 .idea/
 tyagunov_sources/
 modules/eval_graph/test.png
+web/.env
+run.bat
+attach.bat
+web/
