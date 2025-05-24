@@ -1,11 +1,8 @@
 import cv2
 import numpy as np
-import os
-
-from numpy.ma.core import zeros_like
 
 def get_shape_mask(img, color):
-    '''возвращает картинку - маску фигуры какого-то цвета (бгр)'''
+    '''возвращает картинку - маску фигуры цвета color (бгр)'''
     # границы цвета
     diff = np.array(color)/2 + np.array([20, 20, 20])
     # print(diff)
@@ -29,7 +26,7 @@ def get_shape_mask(img, color):
     return res
 
 
-def eval_graph(img):
+def get_error_mask(img):
     '''img - картинка скрин выхода'''
     res = 0
 
@@ -49,12 +46,9 @@ def eval_graph(img):
 
     intersection_mask = cv2.bitwise_and(mask_red, mask_green)
 
-    cv2.imshow("preview", np.abs(mask_red-intersection_mask) )
+    res = np.abs(mask_red-intersection_mask)
+    cv2.imshow("preview", res )
     cv2.waitKey()
 
     return res
-
-#
-# img_p = os.path.abspath("modules/test_traj_in.png")
-# eval_graph(cv2.imread(img_p))
 

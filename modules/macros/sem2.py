@@ -66,4 +66,4 @@ def fill_trajectory(sock, values):
     time.sleep(0.01)
     fill_table(sock, values[1:])
     time.sleep(0.01)
-    # send_key(sock, ['kp_enter'])
+    send_key(sock, ['kp_enter'])

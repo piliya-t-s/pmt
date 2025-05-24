@@ -55,6 +55,13 @@ def fill_table(sock, values):
         send_key(sock, ['tab'])
         time.sleep(0.005 * len(str(i)))
 
+def screendump(sock, path):
+    msg = '{ "execute": "screendump", \
+     "arguments": { "filename": "/scrdumps/' + path + '" } }'
+    
+    sock.sendall(msg.encode())
+
+
 # save vmstate
 # sock.sendall(b'{"execute": "migrate",   "arguments": {     "uri": "exec:cat > /vmstate.dump"}}')
 

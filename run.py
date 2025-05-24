@@ -2,6 +2,7 @@ import socket
 import time
 from modules.macros.generic import *
 from modules.macros.sem2 import *
+from modules.eval_graph import *
 import subprocess
 
 qemu_process = subprocess.Popen(
@@ -26,42 +27,52 @@ qemu_process = subprocess.Popen(
   # "-snapshot"
   ]
 )
-
 time.sleep(1)  # wait for DOS prompt
-
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 sock.connect('/tmp/qmp.sock')
 time.sleep(1)  # wait for DOS prompt
 sock.sendall(b'{"execute":"qmp_capabilities"}')
-
-
-# Read program output
-output = sock.recv(4096)
-print(output.decode())
-send_key(sock, list("test"))    
+ 
 
 output = sock.recv(4096)
 print(output.decode())
 
-for i in range(61):
-    send_key(sock, ["0"])
-    send_key(sock, ["dot"])
-    send_key(sock, ["2"])
-    send_key(sock, ["tab"])
-    time.sleep(0.1)
+table_1 = [114.11500000000001, 34.283, -0.521, -0.001, 5.758, 0.705, 0.357, 0.2995, 0.35, 2.328, 2.328, 2.328, 2.328, 2.562, 2.562, 2.562, 2.562, 0.001, 0.001, 0.001, 0.001, 0.314, 0.314, 0.314, 0.314, 0.157, 0.157, 0.157, 0.157, -0.3, 0.3, -0.3, 0.3, -0.79, -0.79, 0.79, 0.79, 0.35, 0.35, 0.35, 0.35, 0.04, 0.04, 0.04, 0.04, 0.2995, 0.2995, 0.2995, 0.2995, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+table_2 = [
+    0.9,  # Gb
+    0.1,  # Gm
+    0.1,  # Go
+    0.1,  # Gd
+    36,  # Umax
+    0.015,  # Tg
+    0.08,  # Cm
+    1.1,  # Ry
+    30,  # n0
+    0.08,  # Cl
+    0.1,  # Tf
+    30,  # Kp
+    0,  # Ki
+    100,  # Kd
+    50,  # Kps
+    5  # Kis
+]
+
+table_3 = [
+    1,
+    9,  # Радиус
+    0.1,  # Отклонение
+    0.75,  # Скорость
+    150  # Время
+]
 
 
-# надо попробовать дрова поставить
-send_key(sock, ["right"])
-make_save(sock, "1")
-load_save(sock, "2")
+fill_param_platform(sock, table_1)
+time.sleep(0.05)
+fill_system_upr(sock, table_2)
+time.sleep(0.05)
+fill_trajectory(sock, table_3)
+time.sleep(0.05)
 
+make_save(sock, "save1")
 
-
-# 
-
-send_key(sock, ['esc'])
-fill_param_platform(sock, [1.234]*61)
-
-fill_system_upr(sock, [1, 2, 3])
-fill_trajectory(sock, [0, 11.111, 22.222,33.333,44.444])
+screendump(sock, "test2")
