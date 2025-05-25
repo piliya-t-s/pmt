@@ -25,16 +25,16 @@ class VM:
         )
 
         
-        self._socket.sendall(b'{ "execute": "cont" }')
+        
         time.sleep(0.25)  # wait for DOS prompt
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.connect('/tmp/qmp' + id + '.sock')
+        self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self._socket.connect('/tmp/qmp' + id + '.sock')
         time.sleep(0.25)
-        sock.sendall(b'{"execute":"qmp_capabilities"}')
+        self._socket.sendall(b'{"execute":"qmp_capabilities"}')
+        self._socket.sendall(b'{ "execute": "cont" }')
 
         self._process = qemu_process
         self._id = id
-        self._socket = sock
 
     def send_key(self, keys):
         """ keys - string or array of nums and chars"""

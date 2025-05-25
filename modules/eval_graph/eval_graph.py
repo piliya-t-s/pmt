@@ -53,3 +53,29 @@ def get_error_mask(img_path):
 
     return res
 
+def is_mostly_black(image_path, threshold=0.9, black_level=10):
+    """
+    Check if more than `threshold` percent of the image pixels are near black.
+
+    :param image_path: Path to the image file.
+    :param threshold: Float between 0 and 1 representing the % of black pixels required.
+    :param black_level: Max value for a pixel to be considered black (0–255).
+    :return: True if image is mostly black, False otherwise.
+    """
+    img = cv2.imread(image_path)
+
+    if img is None:
+        raise FileNotFoundError(f"Could not load image at: {image_path}")
+
+    # Convert to grayscale
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    # Create a binary mask of pixels below the black_level
+    black_pixels = gray < black_level
+
+    # Count black pixels
+    black_ratio = np.sum(black_pixels) / gray.size
+
+    print(f"Black pixel ratio: {black_ratio:.2%}")
+
+    return black_ratio > threshold

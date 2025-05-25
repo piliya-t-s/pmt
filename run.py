@@ -1,6 +1,6 @@
 from modules.macros.VM_sem2 import VM_sem2
-from modules.eval_graph import *
 import time
+from modules.eval_graph.eval_graph import *
 
 vm = VM_sem2()
 
@@ -42,8 +42,9 @@ zeros = [0]* len(vals)
 vm.run(vals)
 vm.make_save("test")
 vm.start_computing()
+vm.screendump("test")
 
-
+is_mostly_black("scrdumps/" + vm._id +"test")
 # vm._socket.sendall(b'{ "execute": "stop" }')
 # vm._socket.sendall(b'{ "execute": "migrate", "arguments": { "uri": "exec:cat > /tmp/vmstate.dump" } }')
 
