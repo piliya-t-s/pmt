@@ -7,3 +7,4 @@ web/.env
 run.bat
 attach.bat
 web/
+scrdumps/*

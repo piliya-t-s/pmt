@@ -96,9 +96,10 @@ class VM:
 
     def fill_table(self, values):
         for i in values:
-            self.send_key(str(round(i, 3)))
+            if i is not None:
+                self.send_key(str(round(i, 3)))
+                time.sleep(0.01 * len(str(i)))
             self.send_key(['tab'])
-            time.sleep(0.01 * len(str(i)))
         
         output = self._socket.recv(4096)
         return output.decode()

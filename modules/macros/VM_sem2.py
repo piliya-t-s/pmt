@@ -1,5 +1,6 @@
 from modules.macros.VM import VM
 import time
+from modules.eval_graph.eval_graph import *
 
 class VM_sem2(VM):
     def hover_to_modelirovanie(self):
@@ -95,10 +96,29 @@ class VM_sem2(VM):
         self.send_key(['kp_enter'])
         time.sleep(0.02)
 
-    def run(self, values):
+    def fill(self, values):
         self.fill_param_platform(values[:61])
         time.sleep(0.05)
         self.fill_system_upr(values[61:77])
         time.sleep(0.05)
         self.fill_trajectory(values[77:])
         time.sleep(0.05)
+
+    def run_iteration(self, vals):
+        self.fill(vals)
+        self.make_save("last_iteration")
+        time.sleep(0.25)
+        self.start_computing()
+        self.screendump("result")
+        time.sleep(0.25)
+        while not is_mostly_black("scrdumps/" + self._id + "result"):
+            time.sleep(0.25)
+            self.move_mouse_rel(-500, -500)
+            self.screendump("result")
+            time.sleep(0.25)
+
+        self.send_key(['kp_enter'])
+
+        res = get_error_mask("scrdumps/" + self._id + "result")
+        
+        return np.sum(res) 
