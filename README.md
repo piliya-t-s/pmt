@@ -1,7 +1,7 @@
 ## запуск
 ```
 docker build -t pmt .
-docker run --rm -v %cd%\scrdumps:/scrdumps --name genetyaga -p 3000:3000 -p 5900:5900 pmt 
+docker run -it --rm -v %cd%\scrdumps:/scrdumps --name pmt -p 3000:3000 -p 5900:5900 -p 3001:3001 -p 80:80 pmt
 ```
 
 ## server-side socket API
