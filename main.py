@@ -21,7 +21,7 @@ def handle_ping(request):
     print
     vm = VM_sem2()
 
-    res = 0
+    res = [0, 0]
     try:
         res = vm.run_iteration(data)
     except Exception as e:
@@ -30,8 +30,8 @@ def handle_ping(request):
     vm.stop()
 
     return     {"return": {
-        "sim_error": res,
-        "result_path": "nullstr"
+        "sim_error": res[0],
+        "result_path": res[1]
     }}
 
 @handler("echo")

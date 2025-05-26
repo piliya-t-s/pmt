@@ -1,3 +1,9 @@
+## запуск
+```
+docker build -t pmt .
+docker run --rm -v %cd%\scrdumps:/scrdumps --name genetyaga -p 3000:3000 -p 5900:5900 pmt 
+```
+
 ## server-side socket API
 в текущей версии апи синхронное и не предназначено для использования несколькими клиентами
 ```
