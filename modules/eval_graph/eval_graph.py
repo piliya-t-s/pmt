@@ -68,7 +68,7 @@ def get_error_mask(img_path):
 
 
     mask_green = get_shape_mask(img, green)
-    cv2.imshow("grn", mask_green)
+    # cv2.imshow("grn", mask_green)
 
     x, y = get_circle_center(mask_green)
     
@@ -80,7 +80,7 @@ def get_error_mask(img_path):
     # чтобы правильнее считалась ошибка по площади отклонения
     cv2.circle(img, (x, max(0, y)), 8, (85, 85, 255), -1)
 
-    cv2.imshow("tst", img)
+    # cv2.imshow("tst", img)
 
 
     mask_green = get_shape_mask(img, green)
@@ -89,7 +89,7 @@ def get_error_mask(img_path):
 
     # нормализация относительно площади идеальной траектории
     res = np.sum(np.abs(mask_red - intersection_mask)) / np.sum(mask_green)
-    cv2.imshow("preview", np.abs(mask_red - intersection_mask))
+    # cv2.imshow("preview", np.abs(mask_red - intersection_mask))
     cv2.waitKey()
 
     return res
@@ -124,5 +124,5 @@ def is_mostly_black(image_path, threshold=0.9, black_level=10):
 
 
 # res = get_error_mask(r"C:\Users\admin\PycharmProjects\genetyaga\modules\eval_graph\test.png")
-res = get_error_mask(r"modules\eval_graph\test4.png")
+# res = get_error_mask(r"modules\eval_graph\test4.png")
 # res = get_error_mask(r"C:\Users\admin\PycharmProjects\genetyaga\modules\eval_graph\test.png")

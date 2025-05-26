@@ -1,47 +1,82 @@
 import socket
+import json
 import os
+
 from modules.macros.VM_sem2 import VM_sem2
-from modules.eval_graph import *
 
-# vm = VM_sem2()
+SOCKET_PATH = "/tmp/pmt.sock"
 
-socket_path = '/tmp/my_socket'
+# ----- Handler registry -----
+handlers = {}
 
-# remove the socket file if it already exists
-try:
-    os.unlink(socket_path)
-except OSError:
-    if os.path.exists(socket_path):
-        raise
+def handler(action):
+    def wrapper(func):
+        handlers[action] = func
+        return func
+    return wrapper
 
-# Create the Unix socket server
+@handler("run_once")
+def handle_ping(request):
+    data = request['arguments']['data']
+    print
+    vm = VM_sem2()
+
+    res = 0
+    try:
+        res = vm.run_iteration(data)
+    except Exception as e:
+        print(e)
+
+    vm.stop()
+
+    return     {"return": {
+        "sim_error": res,
+        "result_path": "nullstr"
+    }}
+
+@handler("echo")
+def handle_echo(request):
+    return {"return": request}
+
+
+# ----- Request processor -----
+def process_request(line):
+    try:
+        req = json.loads(line)
+    except json.JSONDecodeError:
+        return {"error": "invalid_json"}
+
+    action = req.get("execute")
+    if action not in handlers:
+        return {"error": f"unknown_action '{action}'"}
+
+    try:
+        return handlers[action](req)
+    except Exception as e:
+        return {"error": "handler_failed", "details": str(e)}
+
+
+# ----- Server loop -----
+if os.path.exists(SOCKET_PATH):
+    os.unlink(SOCKET_PATH)
+
 server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+server.bind(SOCKET_PATH)
+server.listen()
 
-# Bind the socket to the path
-server.bind(socket_path)
+print("Server listening...")
 
-# Listen for incoming connections
-server.listen(1)
+while True:
+    conn, _ = server.accept()
+    with conn, conn.makefile("r") as f_in, conn.makefile("w") as f_out:
+        for line in f_in:
+            response = process_request(line.strip())
+            f_out.write(json.dumps(response) + "\n")
+            f_out.flush()
 
-# accept connections
-print('Server is listening for incoming connections...')
-connection, client_address = server.accept()
 
-try:
-    print('Connection from', str(connection).split(", ")[0][-4:])
 
-    # receive data from the client
-    while True:
-        data = connection.recv(1024)
-        if not data:
-            break
-        print('Received data:', data.decode())
-
-        # Send a response back to the client
-        response = 'Hello from the server!'
-        connection.sendall(response.encode())
-finally:
-    # close the connection
-    connection.close()
-    # remove the socket file
-    os.unlink(socket_path)
+# socat - UNIX-CONNECT:/tmp/pmt.sock
+#     {"execute": "run_once", "arguments" : { "data": "Semestr2_data" }}
+#     {"execute": "run_once", "arguments" : { "data": [114.11, 34.283, -0.521, -0.001, 5, 0.612, 0.31, 0.299, 0.35, 0.5, 0.5, 0.5, 0.5, 5, 5, 5, 5, 0.001, 0.001, 0.001, 0.001, 0.153, 0.153, 0.153, 0.153, 0.078, 0.078, 0.078, 0.078, -0.3, 0.3, -0.3, 0.3, -0.79, -0.79, 0.79, 0.79, 0.35, 0.35, 0.35, 0.35, 0.04, 0.04, 0.04, 0.04, 0.29, 0.29, 0.29, 0.29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9, 0.1, 0.1, 0.1, 36, 0.015, 0.08, 1.1, 30, 0.08, 0.1, 30, 0, 100, 50, 5, 1, 9, 0.75, 0.1, 150] }}
+#     {"execute": "echo", "arguments" : { "data": "Semestr2_data" }}

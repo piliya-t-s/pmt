@@ -32,12 +32,17 @@ class VM:
         time.sleep(0.25)
         self._socket.sendall(b'{"execute":"qmp_capabilities"}')
         self._socket.sendall(b'{ "execute": "cont" }')
-
+        self.l_click()
         self._process = qemu_process
         self._id = id
 
+    def stop(self) -> None:
+        """stops the vm"""
+        
+        self._process.terminate()
+
     def send_key(self, keys):
-        """ keys - string or array of nums and chars"""
+        """keys - string or array of nums and chars"""
 
         if type(keys) is str:
             keys= list(keys)
