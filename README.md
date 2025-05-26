@@ -58,8 +58,7 @@ Semestr2_data
 самый важный объект
 ```
 {
-  "data": {
-    "n1": float,
+    "m1": float,
     "Jnz": float,
     "x1": float,
     "y1": float,
@@ -140,8 +139,6 @@ Semestr2_data
     "Отклонение": float,
     "Время": float,
     "Тип траектории": str # "Прямая" | "Окружность"
-  },
-  selected: [str] # из параметров выше
 }
 
 ```

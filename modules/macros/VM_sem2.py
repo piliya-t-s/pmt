@@ -103,38 +103,3 @@ class VM_sem2(VM):
         time.sleep(0.05)
         self.fill_trajectory(values[77:])
         time.sleep(0.05)
-
-    def run_iteration(self, vals) -> tuple[int, str]:
-        # ставим значения
-        self.fill(vals)
-
-        # сохраняемся
-        self.make_save("last_iteration")
-        time.sleep(0.25)
-
-        # запускаем
-        self.start_computing()
-
-        # проверяем прошел ли экран загрузки
-        self.screendump("result")
-        time.sleep(0.25)
-
-        res_path = "scrdumps/" + self._id + "result"
-        counter = 0
-        while not is_mostly_black(res_path):
-            if counter < 15:
-                counter += 1
-            else:
-                raise Exception("симуляция занимает слишком много времени")
-            
-            time.sleep(0.25)
-            self.move_mouse_rel(-500, -500)
-            self.screendump("result")
-            time.sleep(0.25)
-
-        self.send_key(['kp_enter'])
-
-        # считаем отклонение
-        res = get_error_mask(res_path)
-        
-        return np.sum(res), res_path

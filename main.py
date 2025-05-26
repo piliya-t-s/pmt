@@ -1,10 +1,11 @@
 import socket
 import json
 import os
-
-from modules.macros.VM_sem2 import VM_sem2
+from modules.controller import *
 
 SOCKET_PATH = "/tmp/pmt.sock"
+
+t = Controller() # t for tyagunov
 
 # ----- Handler registry -----
 handlers = {}
@@ -16,23 +17,24 @@ def handler(action):
     return wrapper
 
 @handler("run_once")
-def handle_ping(request):
+def run_once(request):
     data = request['arguments']['data']
-    print
-    vm = VM_sem2()
 
-    res = [0, 0]
-    try:
-        res = vm.run_iteration(data)
-    except Exception as e:
-        print(e)
+    res, img_path = t.run_iteration(data)
+    
+    return     {
+        "return": {
+            "sim_error": res,
+            "result_path": img_path
+        }
+    }
 
-    vm.stop()
+@handler("compute_parameters")
+def compute_parameters(request):
+    data = request['arguments']['data']
+    sel = request['arguments']['selected']
 
-    return     {"return": {
-        "sim_error": res[0],
-        "result_path": res[1]
-    }}
+
 
 @handler("echo")
 def handle_echo(request):
@@ -78,5 +80,6 @@ while True:
 
 # socat - UNIX-CONNECT:/tmp/pmt.sock
 #     {"execute": "run_once", "arguments" : { "data": "Semestr2_data" }}
-#     {"execute": "run_once", "arguments" : { "data": [114.11, 34.283, -0.521, -0.001, 5, 0.612, 0.31, 0.299, 0.35, 0.5, 0.5, 0.5, 0.5, 5, 5, 5, 5, 0.001, 0.001, 0.001, 0.001, 0.153, 0.153, 0.153, 0.153, 0.078, 0.078, 0.078, 0.078, -0.3, 0.3, -0.3, 0.3, -0.79, -0.79, 0.79, 0.79, 0.35, 0.35, 0.35, 0.35, 0.04, 0.04, 0.04, 0.04, 0.29, 0.29, 0.29, 0.29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9, 0.1, 0.1, 0.1, 36, 0.015, 0.08, 1.1, 30, 0.08, 0.1, 30, 0, 100, 50, 5, 1, 9, 0.75, 0.1, 150] }}
+#     {"execute": "run_once", "arguments" : { "data": [, , , -0.001, 5, 0.612, 0.31, 0.299, 0.35, 0.5, 0.5, 0.5, 0.5, 5, 5, 5, 5, 0.001, 0.001, 0.001, 0.001, 0.153, 0.153, 0.153, 0.153, 0.078, 0.078, 0.078, 0.078, -0.3, 0.3, -0.3, 0.3, -0.79, -0.79, 0.79, 0.79, 0.35, 0.35, 0.35, 0.35, 0.04, 0.04, 0.04, 0.04, 0.29, 0.29, 0.29, 0.29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9, 0.1, 0.1, 0.1, 36, 0.015, 0.08, 1.1, 30, 0.08, 0.1, 30, 0, 100, 50, 5, 1, 9, 0.75, 0.1, 150] }}
+#     {"execute": "run_once", "arguments" : { "data": {"m1":"114.11","Jnz":"34.283","x1":"-0.521","y1":"0","m2":"0","Jby":"0","Jbz":"0","h":"0","r":"0","m3(1)":"0","m3(2)":"0","m3(3)":"0","m3(4)":"0","m4(1)":"0","m4(2)":"0","m4(3)":"0","m4(4)":"0","Jmz1":"0","Jmz2":"0","Jmz3":"0","Jmz4":"0","Jon1":"0","Jon2":"0","Jon3":"0","Jon4":"0","Joz1":"0","Joz2":"0","Joz3":"0","Joz4":"0","a1":"0","a2":"0","a3":"0","a4":"0","b1":"0","b2":"0","b3":"0","b4":"0","p1":"0","p2":"0","p3":"0","p4":"0","c1":"0","c2":"0","c3":"0","c4":"0","d1":"0","d2":"0","d3":"0","d4":"0","x3(1)":"0","x3(2)":"0","x3(3)":"0","x3(4)":"0","z3(1)":"0","z3(2)":"0","z3(3)":"0","z3(4)":"0","z4(1)":"0","z4(2)":"0","z4(3)":"0","z4(4)":"0","Gв":"0","Gм":"0","Gо":"0","Gд":"0","Umax":"0","Tg":"0","n0":"0","Кп":"0","Кпс":"0","Cm":"0","Cl":"0","Ки":"0","Кис":"0","Ry":"0","Tf":"0","Кд":"0","Радиус":"0","Скорость":"0","Отклонение":"0","Время":"0","Тип траектории":"Прямая"} }}
 #     {"execute": "echo", "arguments" : { "data": "Semestr2_data" }}

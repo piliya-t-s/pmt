@@ -91,7 +91,7 @@ def get_error_mask(img_path):
     res = np.sum(np.abs(mask_red - intersection_mask)) / np.sum(mask_green)
     # cv2.imshow("preview", np.abs(mask_red - intersection_mask))
     cv2.waitKey()
-
+    
     return res
 
 

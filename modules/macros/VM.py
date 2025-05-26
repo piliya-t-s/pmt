@@ -24,8 +24,6 @@ class VM:
         ]
         )
 
-        
-        
         time.sleep(0.25)  # wait for DOS prompt
         self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._socket.connect('/tmp/qmp' + id + '.sock')
