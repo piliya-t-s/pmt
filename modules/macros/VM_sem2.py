@@ -1,6 +1,5 @@
 from modules.macros.VM import VM
 import time
-from modules.eval_graph.eval_graph import *
 
 class VM_sem2(VM):
     def hover_to_modelirovanie(self):
@@ -64,9 +63,9 @@ class VM_sem2(VM):
             print("в параметрах траектории должно быть 5 значений, передано " + str(len(values)))
         
         self.hover_to_trajectory()
-        time.sleep(0.01)
+        time.sleep(0.05)
         self.l_click()
-        time.sleep(0.01)
+        time.sleep(0.05)
         self.move_mouse_rel(15, 0)
         # выбор траектории
         if values[0] == 0: 
@@ -74,13 +73,13 @@ class VM_sem2(VM):
         else: 
             self.move_mouse_rel(0, 36)
         
-        time.sleep(0.01)
+        time.sleep(0.05)
         self.l_click()
         time.sleep(0.05)
         self.send_key(['tab'])
         time.sleep(0.01)
         self.fill_table(values[1:])
-        print(values[:1])
+        print(values[1:])
         time.sleep(0.02)
         self.send_key(['kp_enter'])
     

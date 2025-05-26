@@ -1,11 +1,11 @@
-import socket
 import json
-import os
-from modules.controller import *
+from modules.Simulator import *
+import asyncio
+import websockets
+import json
 
-SOCKET_PATH = "/tmp/pmt.sock"
 
-t = Controller() # t for tyagunov
+sim = Simulator() # t for tyagunov
 
 # ----- Handler registry -----
 handlers = {}
@@ -20,9 +20,13 @@ def handler(action):
 def run_once(request):
     data = request['arguments']['data']
 
-    res, img_path = t.run_iteration(data)
+    try:
+        res, img_path = sim.run_iteration(data)
+    except:
+        pass
     
-    return     {
+    return {
+        "status": "done",
         "return": {
             "sim_error": res,
             "result_path": img_path
@@ -58,23 +62,24 @@ def process_request(line):
         return {"error": "handler_failed", "details": str(e)}
 
 
-# ----- Server loop -----
-if os.path.exists(SOCKET_PATH):
-    os.unlink(SOCKET_PATH)
+async def handler(websocket):
+    async for message in websocket:
+        try:
+            print(message)
+            response = process_request(message)
+            await websocket.send(json.dumps(response) + "\n")
+        except json.JSONDecodeError:
+            # if message is not JSON, just echo it
+            await websocket.send("Error parsing json\n")
 
-server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-server.bind(SOCKET_PATH)
-server.listen()
+async def main():
+    async with websockets.serve(handler, "0.0.0.0", 3001):
+        print("WebSocket server started at ws://0.0.0.0:3001")
+        await asyncio.Future()  # run forever
 
-print("Server listening...")
+if __name__ == "__main__":
+    asyncio.run(main())
 
-while True:
-    conn, _ = server.accept()
-    with conn, conn.makefile("r") as f_in, conn.makefile("w") as f_out:
-        for line in f_in:
-            response = process_request(line.strip())
-            f_out.write(json.dumps(response) + "\n")
-            f_out.flush()
 
 
 

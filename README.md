@@ -13,7 +13,7 @@ request:
 {"execute": str, "arguments" : obj }
 
 response:
-{"return": obj }
+{"return": obj, "status": str }
 
 event:
 {"event" : str, "data": obj }

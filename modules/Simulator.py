@@ -17,35 +17,40 @@ t1_labels = [
 
 t2_labels = [
     "Gв", "Gм", "Gо", "Gд", "Umax",
-    "Tg", "n0", "Кп", "Кпс",
-    "Cm", "Cl", "Ки", "Кис",
-    "Ry", "Tf", "Кд"
+    "Tg", "Cm", "Ry", 
+    "n0", "Cl", "Tf",
+    "Кп", "Ки", "Кд", 
+    "Кпс", "Кис", 
 ]
 
 t3_labels = [
+    "Тип траектории",
     "Радиус", "Скорость",
     "Отклонение", "Время"
 ]
 
 labels = t1_labels + t2_labels + t3_labels
 
-class Controller:
+class Simulator:
     def __init__(self):
         pass    
 
     def parse_data(self, data):
         """data - объект Semestr2_data"""
-
+        # print("labels:", labels)
         res = []
         
         for l in labels:
             try:
                 res.append(float(data[l]))
+                
             except ValueError:
-                if l == "Прямая":
+                if data[l] == "Прямая":
                     res.append(0)
-                if l == "Окружность":
+                elif data[l] == "Окружность":
                     res.append(1)
+                else:
+                    res.append(0)
             
         
         return res
@@ -59,6 +64,7 @@ class Controller:
 
         vm = VM_sem2()
 
+        time.sleep(1)
         vm.fill(vals)
 
         # сохраняемся
@@ -75,11 +81,12 @@ class Controller:
         res_path = "scrdumps/" + vm._id + "check"
         counter = 0
         while not is_mostly_black(res_path):
+            print(counter)
             if counter < 15:
-                counter += 1
+                counter += 1    
             else:
                 vm.stop()
-                return (0, "error")
+                return (0, "timeout error")
                 # raise Exception("симуляция занимает слишком много времени")
             
             time.sleep(0.25)
@@ -87,18 +94,18 @@ class Controller:
             vm.screendump("check")
             time.sleep(0.25)
         
+        time.sleep(1)
         vm.screendump("result")
 
-
-        # считаем отклонение
-        scr_path = "scrdumps/" + vm._id + "result"
         vm.stop()
         
         try:
-            res = get_error_mask(scr_path)
+            # считаем отклонение
+            res = get_error_mask(res_path)
         except:
             print("result parse error")
-            return (0, "error")
+            return (0, "result parse error")
         
-
-        return res, scr_path
+        # сохраняем скриншот
+        ppm_to_png(res_path, res_path + ".png")
+        return res, res_path + ".png"
