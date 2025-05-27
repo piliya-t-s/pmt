@@ -17,11 +17,11 @@ def handler(action):
     return wrapper
 
 @handler("run_once")
-def run_once(request):
+async def run_once(request):
     data = request['arguments']['data']
 
     try:
-        res, img_path = sim.run_iteration(data)
+        res, img_path = await asyncio.to_thread(sim.run_iteration, data)
     except:
         pass
     
@@ -34,14 +34,14 @@ def run_once(request):
     }
 
 @handler("compute_parameters")
-def compute_parameters(request):
+async def compute_parameters(request):
     data = request['arguments']['data']
     sel = request['arguments']['selected']
 
 
 
 @handler("echo")
-def handle_echo(request):
+async def handle_echo(request):
     return {"return": request}
 
 
@@ -66,7 +66,7 @@ async def handler(websocket):
     async for message in websocket:
         try:
             print(message)
-            response = process_request(message)
+            response = await process_request(message)
             await websocket.send(json.dumps(response) + "\n")
         except json.JSONDecodeError:
             # if message is not JSON, just echo it

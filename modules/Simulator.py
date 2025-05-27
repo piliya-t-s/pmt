@@ -61,40 +61,40 @@ class Simulator:
         возвращает отклонение и путь к скриншоту"""
 
         vals = self.parse_data(data)
-
+         
         vm = VM_sem2()
 
-        time.sleep(1)
+        time.sleep(0.2)
         vm.fill(vals)
 
         # сохраняемся
         vm.make_save("last_iteration")
-        time.sleep(0.25)
+        time.sleep(0.1)
 
         # запускаем
         vm.start_computing()
 
         # проверяем прошел ли экран загрузки
         vm.screendump("check")
-        time.sleep(0.25)
+        time.sleep(0.05)
 
         res_path = "scrdumps/" + vm._id + "check"
         counter = 0
         while not is_mostly_black(res_path):
             print(counter)
-            if counter < 15:
+            if counter < 25:
                 counter += 1    
             else:
                 vm.stop()
                 return (0, "timeout error")
                 # raise Exception("симуляция занимает слишком много времени")
             
-            time.sleep(0.25)
+            # time.sleep(0.25)
             vm.move_mouse_rel(-500, -500)
             vm.screendump("check")
             time.sleep(0.25)
         
-        time.sleep(1)
+        time.sleep(0.25)
         vm.screendump("result")
 
         vm.stop()
@@ -109,3 +109,4 @@ class Simulator:
         # сохраняем скриншот
         ppm_to_png(res_path, res_path + ".png")
         return res, res_path + ".png"
+ 

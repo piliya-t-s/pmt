@@ -4,9 +4,9 @@ import time
 class VM_sem2(VM):
     def hover_to_modelirovanie(self):
         self.move_mouse_rel(-1000, -1000)
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.move_mouse_rel(50, 0)
-        time.sleep(0.05)
+        time.sleep(0.02)
 
     def hover_to_param_platform(self):
         self.hover_to_modelirovanie()
@@ -21,36 +21,35 @@ class VM_sem2(VM):
             print("в параметрах платформы должно быть 61 значение, передано " + str(len(values)))
         
         self.hover_to_param_platform()
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.l_click()
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.fill_table(values)
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.send_key(['kp_enter'])
-        time.sleep(0.05)
+        time.sleep(0.02)
         return
 
     def hover_to_system_upr(self):
         self.hover_to_modelirovanie()
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.l_click()
-        time.sleep(0.05) # без этого клик регается на открытие
+        time.sleep(0.02) # без этого клик регается на открытие
         self.move_mouse_rel(0, 17)
-        time.sleep(0.05)
+        time.sleep(0.02)
 
     def fill_system_upr(self, values):
         if len(values) != 16: 
             print("в параметрах СУ должно быть 16 значений, передано " + str(len(values)))
         
         self.hover_to_system_upr()
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.l_click()
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.fill_table(values)
-        time.sleep(0.05)
+        time.sleep(0.02)
         self.send_key(['kp_enter'])
-        time.sleep(0.05)
-        return
+        time.sleep(0.02)
 
     def hover_to_trajectory(self):
         self.hover_to_modelirovanie()
@@ -73,32 +72,40 @@ class VM_sem2(VM):
         else: 
             self.move_mouse_rel(0, 36)
         
-        time.sleep(0.05)
+        time.sleep(0.1)
         self.l_click()
         time.sleep(0.05)
         self.send_key(['tab'])
         time.sleep(0.01)
         self.fill_table(values[1:])
-        print(values[1:])
-        time.sleep(0.02)
+        print(values)
+        time.sleep(0.1)
         self.send_key(['kp_enter'])
+        time.sleep(0.02)
     
     def start_computing(self):
+        time.sleep(0.025)
         self.hover_to_modelirovanie()
-        time.sleep(0.01)
+        time.sleep(0.025)
         self.l_click()
-        time.sleep(0.01)
-        self.move_mouse_rel(0, 34)
-        time.sleep(0.01)
+        time.sleep(0.025)
+        self.move_mouse_rel(0, 35)
+        time.sleep(0.025)
         self.l_click()
-        time.sleep(0.02)
+        time.sleep(0.025)
         self.send_key(['kp_enter'])
-        time.sleep(0.02)
+        time.sleep(0.025)
 
     def fill(self, values):
-        self.fill_param_platform(values[:61])
-        time.sleep(0.05)
-        self.fill_system_upr(values[61:77])
-        time.sleep(0.05)
-        self.fill_trajectory(values[77:])
-        time.sleep(0.05)
+        all_none = all(x is None for x in values[:61])
+        if not all_none:
+            self.fill_param_platform(values[:61])
+            time.sleep(0.02)
+        all_none = all(x is None for x in values[61:77])
+        if not all_none:
+            self.fill_system_upr(values[61:77])
+            time.sleep(0.02)
+        all_none = all(x is None for x in values[77:])
+        if not all_none:
+            self.fill_trajectory(values[77:])
+            time.sleep(0.02)

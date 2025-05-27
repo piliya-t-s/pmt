@@ -68,7 +68,7 @@ class VM:
         # print(msg)
         self._socket.sendall(msg.encode())
         output = self._socket.recv(4096)
-        time.sleep(0.05)
+        time.sleep(0.02)
         return output.decode()
 
     def move_mouse_rel(self, x, y):
@@ -94,14 +94,14 @@ class VM:
         self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
 
         output = self._socket.recv(4096)
-        time.sleep(0.05)
+        time.sleep(0.02)
         return output.decode()
 
     def fill_table(self, values):
         for i in values:
             if i is not None:
                 self.send_key(str(round(i, 3)))
-                time.sleep(0.01 * len(str(i)))
+                time.sleep(0.005 * len(str(i)))
             self.send_key(['tab'])
         
         output = self._socket.recv(4096)
