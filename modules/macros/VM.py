@@ -4,35 +4,59 @@ import os
 import socket
 
 class VM:
-    def __init__(self, vmstate=None):
+    def __init__(self, vmstate=None, num=0):
+        self._id = os.urandom(2).hex()
+        print(self._id + " initialized")
+
         if vmstate is None:
-            vmstate = "sem2_vm"
+            self.boot_2_sem(num=num)
         
-        id = os.urandom(2).hex()
+    def boot_2_sem(self, vmstate=None, num=0):
+        
+        print(self._id + " creating overlay")
+        
+        self._overlay_path = "/tmp/" + self._id
+        subprocess.run([
+        "qemu-img", "create", "-f", "qcow2",
+        "-b", "/drives/msdos_clean.qcow2",
+        "-F", "qcow2",
+        self._overlay_path + "disk"
+        ], check=True)
+
+        subprocess.run([
+        "qemu-img", "create", "-f", "qcow2",
+        "-b", "/drives/tyag.qcow2",
+        "-F", "qcow2",
+        self._overlay_path + "prog"
+        ], check=True)
+
+
+        print(self._id + " booting")
         qemu_process = subprocess.Popen(
         [ "qemu-system-i386", 
-        "-qmp", "unix:/tmp/qmp" + id +".sock,server,nowait",
-        "-hda", "drives/msdos_clean.qcow2", 
-        "-hdb", "drives/tyag.qcow2",
+        "-qmp", "unix:/tmp/qmp" + self._id +".sock,server,nowait",
+        "-hda", self._overlay_path + "disk", 
+        "-hdb", self._overlay_path + "prog",
         "-icount", "shift=7,align=off,sleep=off",
         "-m", "24", 
         "-vga", "std", 
-        "-vnc", ":0", 
+        # "-vnc", ":" + str(num),
+        "-vnc", "none",
         "-device", "piix3-usb-uhci", 
         "-device", "usb-mouse",
-        "-incoming", "exec:cat /drives/" + vmstate
+        "-incoming", "exec:cat /drives/sem2_vm"
         ]
         )
 
         time.sleep(0.25)  # wait for DOS prompt
         self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self._socket.connect('/tmp/qmp' + id + '.sock')
+        self._socket.connect('/tmp/qmp' + self._id + '.sock')
         time.sleep(0.25)
         self._socket.sendall(b'{"execute":"qmp_capabilities"}')
         self._socket.sendall(b'{ "execute": "cont" }')
         self.l_click()
         self._process = qemu_process
-        self._id = id
+        self._id = self._id
 
     def stop(self) -> None:
         """stops the vm"""

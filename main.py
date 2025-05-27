@@ -21,7 +21,7 @@ async def run_once(request):
     data = request['arguments']['data']
 
     try:
-        res, img_path = await asyncio.to_thread(sim.run_iteration, data)
+        res, img_path = await sim.run_iteration(data)
     except:
         pass
     
@@ -46,28 +46,29 @@ async def handle_echo(request):
 
 
 # ----- Request processor -----
-def process_request(line):
+async def process_message(websocket, line):
     try:
         req = json.loads(line)
     except json.JSONDecodeError:
-        return {"error": "invalid_json"}
+        res =  {"error": "invalid_json"}
 
     action = req.get("execute")
     if action not in handlers:
-        return {"error": f"unknown_action '{action}'"}
+        res = {"error": f"unknown_action '{action}'"}
 
     try:
-        return handlers[action](req)
+        res = await handlers[action](req)
     except Exception as e:
-        return {"error": "handler_failed", "details": str(e)}
+        res = {"error": "handler_failed", "details": str(e)}
+    
+    await websocket.send(json.dumps(res) + "\n")
 
 
 async def handler(websocket):
     async for message in websocket:
         try:
             print(message)
-            response = await process_request(message)
-            await websocket.send(json.dumps(response) + "\n")
+            asyncio.create_task(process_message(websocket, message))
         except json.JSONDecodeError:
             # if message is not JSON, just echo it
             await websocket.send("Error parsing json\n")

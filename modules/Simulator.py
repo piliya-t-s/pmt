@@ -2,6 +2,8 @@ import json
 from modules.macros.VM_sem2 import VM_sem2
 from modules.eval_graph.eval_graph import *
 import time
+import asyncio
+import threading
 
 t1_labels = [
     "m1", "Jnz", "x1", "y1", "m2", "Jby", "Jbz",
@@ -33,6 +35,7 @@ labels = t1_labels + t2_labels + t3_labels
 
 class Simulator:
     def __init__(self):
+        self.count = 0
         pass    
 
     def parse_data(self, data):
@@ -56,13 +59,12 @@ class Simulator:
         return res
         
 
-    def run_iteration(self, data) -> tuple[int, str]:
-        """проводит одну симуляцию по заданным параметрам,
-        возвращает отклонение и путь к скриншоту"""
-
+    def _blocking_iteration(self, data):
+        print(f"[{threading.get_ident()}] starting iteration")
         vals = self.parse_data(data)
-         
-        vm = VM_sem2()
+        
+        vm = VM_sem2(num=self.count)
+        # self.count += 1
 
         time.sleep(0.2)
         vm.fill(vals)
@@ -110,3 +112,10 @@ class Simulator:
         ppm_to_png(res_path, res_path + ".png")
         return res, res_path + ".png"
  
+    async def run_iteration(self, data) -> tuple[int, str]:
+        """проводит одну симуляцию по заданным параметрам,
+        возвращает отклонение и путь к скриншоту"""
+
+        return await asyncio.to_thread(self._blocking_iteration, data)
+
+       

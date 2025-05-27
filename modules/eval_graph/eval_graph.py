@@ -168,7 +168,7 @@ def get_error_mask(img_path):
 
     
     fill_point = center[0] + 5, center[1] + 10
-    print("\n\ncenter", _center, center, fill_point)
+    # print("\n\ncenter", _center, center, fill_point)
     # cv2.circle(mask_red, fill_point, 6, 125, 2)
     cv2.floodFill(mask_red, mask, fill_point, 255)
     # cv2.imshow("red", mask_red)
