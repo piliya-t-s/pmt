@@ -1,4 +1,4 @@
-from modules.macros.VM_sem2 import VM_sem2
+from modules.vm.VM_sem2 import VM_sem2
 from modules.eval_graph.eval_graph import *
 
 

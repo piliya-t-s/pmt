@@ -4,49 +4,52 @@ import os
 import socket
 
 class VM:
-    def __init__(self, vmstate=None, num=0):
-        self._id = os.urandom(2).hex()
+    def __init__(self, id=None):
+        if id is None:
+            self._id = os.urandom(2).hex()
+        else:
+            self._id = id
+        
+        self._port = None
+
         print(self._id + " initialized")
 
-        if vmstate is None:
-            self.boot_2_sem(num=num)
-        
-    def boot_2_sem(self, vmstate=None, num=0):
-        
-        print(self._id + " creating overlay")
-        
-        self._overlay_path = "/tmp/" + self._id
+    def create_overlay(self, source:str, dest:str) -> None:
         subprocess.run([
-        "qemu-img", "create", "-f", "qcow2",
-        "-b", "/drives/msdos_clean.qcow2",
-        "-F", "qcow2",
-        self._overlay_path + "disk"
+            "qemu-img", "create", "-f", "qcow2",
+            "-b", source,
+            "-F", "qcow2", dest
         ], check=True)
 
-        subprocess.run([
-        "qemu-img", "create", "-f", "qcow2",
-        "-b", "/drives/tyag.qcow2",
-        "-F", "qcow2",
-        self._overlay_path + "prog"
-        ], check=True)
+    def boot(self, disk_path:str, prog_path:str, vmstate:str=None, port:int=None) -> None:
 
-
-        print(self._id + " booting")
-        qemu_process = subprocess.Popen(
-        [ "qemu-system-i386", 
+        if port is None:
+            self._vnc_port = "none"
+        else:
+            self._vnc_port = port
+    
+        qemu_config = [ "qemu-system-i386", 
         "-qmp", "unix:/tmp/qmp" + self._id +".sock,server,nowait",
-        "-hda", self._overlay_path + "disk", 
-        "-hdb", self._overlay_path + "prog",
+        "-hda", disk_path, 
+        "-hdb", prog_path,
         "-icount", "shift=7,align=off,sleep=off",
         "-m", "24", 
         "-vga", "std", 
-        # "-vnc", ":" + str(num),
-        "-vnc", "none",
         "-device", "piix3-usb-uhci", 
         "-device", "usb-mouse",
-        "-incoming", "exec:cat /drives/sem2_vm"
         ]
-        )
+
+        if vmstate is not None:
+            qemu_config += ["-incoming", vmstate]
+
+        if port is not None:
+            qemu_config += ["-vnc", self._vnc_port]
+        else:
+            qemu_config += ["-vnc", "none"]
+        
+
+        print(self._id + " booting as " + str(qemu_config))
+        qemu_process = subprocess.Popen(qemu_config)
 
         time.sleep(0.25)  # wait for DOS prompt
         self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -56,12 +59,15 @@ class VM:
         self._socket.sendall(b'{ "execute": "cont" }')
         self.l_click()
         self._process = qemu_process
-        self._id = self._id
+
 
     def stop(self) -> None:
         """stops the vm"""
-        
-        self._process.terminate()
+
+        try:
+            self._process.terminate()
+        except Exception as e:
+            print("Error stopping vm: ", str(e))
 
     def send_key(self, keys):
         """keys - string or array of nums and chars"""
@@ -91,9 +97,9 @@ class VM:
         
         # print(msg)
         self._socket.sendall(msg.encode())
-        output = self._socket.recv(4096)
-        time.sleep(0.02)
-        return output.decode()
+        # output = self._socket.recv(4096)
+        # time.sleep(0.02)
+        # return output.decode()
 
     def move_mouse_rel(self, x, y):
         msg = '{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : ' + str(x) + \
@@ -101,9 +107,9 @@ class VM:
         
         self._socket.sendall(msg.encode())
         
-        output = self._socket.recv(4096)
-        time.sleep(0.05)
-        return output.decode()
+        # output = self._socket.recv(4096)
+        # time.sleep(0.05)
+        # return output.decode()
 
     def make_save(self, name):
         msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + str(name) + '" }}'
@@ -117,9 +123,9 @@ class VM:
         self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn", "data" : { "down": true, "button": "left" } } ] } }')
         self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
 
-        output = self._socket.recv(4096)
-        time.sleep(0.02)
-        return output.decode()
+        # output = self._socket.recv(4096)
+        # time.sleep(0.02)
+        # return output.decode()
 
     def fill_table(self, values):
         for i in values:
@@ -128,8 +134,8 @@ class VM:
                 time.sleep(0.005 * len(str(i)))
             self.send_key(['tab'])
         
-        output = self._socket.recv(4096)
-        return output.decode()
+        # output = self._socket.recv(4096)
+        # return output.decode()
             
 
     def screendump(self, name):
@@ -138,6 +144,8 @@ class VM:
         
         self._socket.sendall(msg.encode())
 
+
+# в многопотоке почему то не работает с ожиданием сокет вывода
 
 # save vmstate
 # sock.sendall(b'{"execute": "migrate",   "arguments": {     "uri": "exec:cat > /vmstate.dump"}}')
@@ -150,26 +158,3 @@ class VM:
 # с таблетом мышь работает только с дровами 
 # но абсолютное значение командой все равно не ставится
 # sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 0 } }, { "type": "abs", "data" : { "axis": "y", "value" : 0 } } ] } }')
-
-# qemu_process = subprocess.Popen(
-# [ "qemu-system-i386", 
-#   # "-cdrom", "drives/FD14LIVE.iso", # installer
-#   # "-serial", "unix:/tmp/qemu_serial,server,nowait",
-#   "-qmp", "unix:/tmp/qmp.sock,server,nowait",
-#   # "-monitor", "unix:/tmp/qemu-monitor,server,nowait", 
-#   "-hda", "drives/msdos_clean.qcow2", 
-#   # "-fda", "drives/tyag.IMA",
-#   "-hdb", "drives/tyag.qcow2",
-#   "-icount", "shift=7,align=off,sleep=off",
-#   # "-fda","/drives/cutemouse.IMA",
-#   "-m", "24", 
-#   "-vga", "std", 
-#   "-vnc", ":0", 
-#   "-device", "piix3-usb-uhci", 
-#   "-device", "usb-mouse",
-#   # "-device", "usb-tablet"
-#   # "-device", "ps2mouse",
-#   "-incoming", "exec:cat /drives/tyag_vmstate"
-#   # "-snapshot"
-#   ]
-# )

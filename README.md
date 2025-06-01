@@ -1,11 +1,10 @@
 ## запуск
 ```
 docker build -t pmt .
-docker run -it --rm -v %cd%\scrdumps:/scrdumps --name pmt -p 3000:3000 -p 5900:5900 -p 3001:3001 -p 80:80 pmt
+docker run -it --rm -v %cd%\scrdumps:/scrdumps --name pmt -p 127.0.0.1:3000:3000 -p 127.0.0.1:5900:5900 -p 127.0.0.1:3001:3001 -p 127.0.0.1:80:80 pmt 
 ```
 
 ## server-side socket API
-в текущей версии апи синхронное и не предназначено для использования несколькими клиентами
 ```
 client -> server
 
@@ -14,50 +13,62 @@ request:
 
 response:
 {"return": obj, "status": str }
-
-event:
-{"event" : str, "data": obj }
 ```
 
 #### commands:
-run_once
-запускает программу с фиксированными параметрами
+create_task
+запрашивает запуск программы с 
+фиксированными параметрами ("selected": None)
+или перебор ("selected": [str])
 ```
 ->
-    {"execute": "run_once", 
-    "arguments" : {
-        "data": Semestr2_data
-    }}
+    {
+        "execute": "create_task", 
+        "arguments" : {
+            "data": Semestr2_data,
+            "selected": None | {str: [float]} # str - ключи data : float - значения для подстановки
+        }
+    }
 
 <-
-    {"return": {
-        "sim_error": float,
-        "result_path": str
-    }}
+    {
+        "return": {
+            "task_id": str,
+        },
+        "status": "accepted" | "error"
+    }
 ```
-compute_parameters
-перебирает параметр selected, фиксируя остальные, возвращает его значение с наименьшей ошибкой
+
+fetch_task
 ```
 ->
-    {"execute": "compute_parameter", 
-    "arguments" : {
-        "data": Semestr2_data,
-        "selected": [str]
-    }}
+    {
+        "execute": "fetch_task", 
+        "arguments" : {
+            "id": str,
+        }
+    }
 
 <-
-    {"return": {
-        "sim_error": float,
-        "result_path": str,
-        "result": obj
-    }}
+    {   
+        "return": {
+            "sim_error": float,
+            "result_path": str,
+            "result": obj
+        },
+        "status": str
+    }
 ```
+
+## Simulator class
+симулятор - многопоточный класс для управления симуляциями программ.
+каждый запрос расчетов - добавление задачи Task в очередь
+каждая задача Task состоит из одной или более итераций программы Iteration
+
 
 #### objects:
-Semestr2_data
-самый важный объект
 ```
-{
+Semestr2_data = {
     "m1": float,
     "Jnz": float,
     "x1": float,
@@ -141,4 +152,12 @@ Semestr2_data
     "Тип траектории": str # "Прямая" | "Окружность"
 }
 
+Iteration = {
+    "id": str, # hex от входных данных
+    "type": 1 | 2 | 3, # вариант проги (семестр)
+    "data": Semestr2_data,
+    "target": {str: [float] } # переменные для перебора
+    "_future": concurrent.futures.Future
+    get_result()
+}
 ```
