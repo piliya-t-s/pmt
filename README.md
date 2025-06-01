@@ -39,11 +39,11 @@ create_task
     }
 ```
 
-fetch_task
+fetch_iteration
 ```
 ->
     {
-        "execute": "fetch_task", 
+        "execute": "fetch_iteration", 
         "arguments" : {
             "id": str,
         }
@@ -51,12 +51,34 @@ fetch_task
 
 <-
     {   
+        "status": "in queue",
         "return": {
-            "sim_error": float,
-            "result_path": str,
-            "result": obj
-        },
-        "status": str
+            "data": Semestr2_data,
+            "selected": None | {str: [float]}
+        }
+    }
+
+<-
+    {   
+        "status": "running",
+        "return": {
+            "data": Semestr2_data,
+            "selected": None | {str: [float]},
+            "vnc": int,
+        }
+    }
+
+<-
+    {   
+        "status": "done",
+        "return": {
+            "data": Semestr2_data,
+            "selected": None | {str: [float]},
+            "result": {
+                "sim_error": float,
+                "path": str,
+            }
+        }
     }
 ```
 
@@ -156,8 +178,9 @@ Iteration = {
     "id": str, # hex от входных данных
     "type": 1 | 2 | 3, # вариант проги (семестр)
     "data": Semestr2_data,
-    "target": {str: [float] } # переменные для перебора
-    "_future": concurrent.futures.Future
+    "target": {str: [float] }, # переменные для перебора
+    "_future": concurrent.futures.Future,
+    "res_path": None | str,
     get_result()
 }
 ```

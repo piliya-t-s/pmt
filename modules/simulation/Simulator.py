@@ -18,10 +18,10 @@ class Simulator(threading.Thread):
 
         # лок на файлы дисков для запуска 2 сема
         self._sem2_sources_lock = threading.Lock()
-        # self._ports = asyncio.Queue()
+        self._ports = threading.Queue()
 
-        self._tasks_lock = threading.Lock()
-        self._tasks = {}
+        self._iterations_lock = threading.Lock()
+        self._iterations = {}
 
         self._stop = threading.Event()
         self._stop.clear()
@@ -39,7 +39,7 @@ class Simulator(threading.Thread):
 
     def _handle_task(self, iter: Iteration):
         if iter.type == 2:
-            future = self._iter_executor.submit(self._sem2_iteration, iter.data, iter.target)
+            future = self._iter_executor.submit(self._sem2_iteration, iter)
         else:
             future = None
         
@@ -51,24 +51,33 @@ class Simulator(threading.Thread):
         
         iter = Iteration(arguments['data'], arguments['selected'])
         
-        with self._tasks_lock:
+        with self._iterations_lock:
             # return same if exists
             try:
-                return self._tasks[iter.id]
+                return self._iterations[iter.id]
             except KeyError:
-                self._tasks[iter.id] = iter
+                self._iterations[iter.id] = iter
 
         print("Receieved iter ", iter.id, arguments['data'], arguments['selected'])
         self._handle_task(iter)
 
         return iter
+    
+    def fetch_iteration(self, id:str) -> Iteration:
+        """retrives an interation from tracker"""
+
+        try:
+            return self._iterations[id]
+        except KeyError:
+            return None
         
-    def _sem2_iteration(self, data, target):
-        
+    
+    def _sem2_iteration(self, iter):
+
         # ==== config vm
         print(f"[{threading.get_ident()}] starting iteration")
 
-        json_str = json.dumps(data, sort_keys=True) 
+        json_str = json.dumps(iter.data, sort_keys=True) 
         vm_id = hashlib.md5(json_str.encode()).hexdigest()[:4]
 
         vm = VM_sem2(id=vm_id)
@@ -80,10 +89,12 @@ class Simulator(threading.Thread):
             vm.create_overlay("/drives/msdos_clean.qcow2", disk)
             vm.create_overlay("/drives/tyag.qcow2", prog)
         
+        iter._vm = vm
+
         # ==== run vm
         vm.boot(disk, prog, vmstate="exec:cat /drives/sem2_vm")
         time.sleep(0.5)
-        vm.fill(data)
+        vm.fill(iter.data)
 
         # сохраняемся
         vm.make_save("last_iteration")
@@ -97,12 +108,12 @@ class Simulator(threading.Thread):
         vm.screendump("check")
         time.sleep(0.05)
 
-        res_path = "scrdumps/" + vm._id + "check"
-        print(f"[{threading.get_ident()}] with {vm._id} check in {res_path}")
+        
+        print(f"[{threading.get_ident()}] with {vm._id} check in {iter.res_path}")
 
         counter = 0
         timeout = 15
-        while not is_mostly_black(res_path):
+        while not is_mostly_black(iter.res_path):
             print(f"[{threading.get_ident()}] with {vm._id} computation timeout: {counter}/{timeout} s")
             if counter < timeout:
                 counter += 1
@@ -123,11 +134,11 @@ class Simulator(threading.Thread):
         
         try:
             # считаем отклонение
-            res = get_error_mask(res_path)
+            res = get_error_mask(iter.res_path)
         except:
             print("result parse error")
             return (0, "result parse error")
         
         # сохраняем скриншот
-        ppm_to_png(res_path, res_path + ".png")
-        return res, res_path + ".png"
+        ppm_to_png(iter.res_path, iter.res_path + ".png")
+        return res, iter.res_path + ".png"

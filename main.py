@@ -16,9 +16,9 @@ def handler(action):
     return wrapper
 
 @handler("create_task")
-def create_task(request):
+def create_task(arguments):
     try:
-        iter = sim.create_task(request['arguments'])
+        iter = sim.create_task(arguments)
         return  {
             "return": {
                 "task_id": iter.id,
@@ -33,10 +33,45 @@ def create_task(request):
             "status": "error"
         }
         
+@handler("fetch_iteration")
+def fetch_iteration(arguments):
+    i = sim.fetch_iteration(arguments['id'])
+    status = i.get_status()
+    if status == "in queue":
+        return     {   
+            "status": "in queue",
+            "return": {
+                "data": i.data,
+                "selected": i.target
+            }
+        }
+    
+    elif status == "running":
+        return {   
+            "status": "running",
+            "return": {
+                "data": i.data,
+                "selected": i.target,
+                "vnc": i._vm._vnc_port,
+            }
+        }
+    
+    elif status == "done":
+        return  {   
+            "status": "done",
+            "return": {
+                "data": i.data,
+                "selected": i.target,
+                "result": {
+                    "sim_error": i._future.result(),
+                    "path": i.res_path,
+                }
+            }
+        }
 
 @handler("echo")
-def handle_echo(request):
-    return {"return": request}
+def handle_echo(arguments):
+    return {"return": arguments}
 
 
 # ----- Request processor -----
@@ -45,6 +80,8 @@ async def process_message(websocket, line):
         req = json.loads(line)
     except json.JSONDecodeError:
         res =  {"error": "invalid_json"}
+        await websocket.send(json.dumps(res) + "\n")
+        return
 
     action = req.get("execute")
 
@@ -52,7 +89,7 @@ async def process_message(websocket, line):
         res = {"error": f"unknown_action '{action}'"}
 
     try:
-        res = handlers[action](req)
+        res = handlers[action](req['arguments'])
     except Exception as e:
         res = {"error": "handler_failed", "details": str(e)}
     

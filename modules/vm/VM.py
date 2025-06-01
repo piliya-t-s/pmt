@@ -10,7 +10,7 @@ class VM:
         else:
             self._id = id
         
-        self._port = None
+        self._vnc_port = None
 
         print(self._id + " initialized")
 
