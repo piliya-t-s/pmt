@@ -60,23 +60,24 @@ class Simulator(threading.Thread):
     def create_task(self, arguments: dict) -> Iteration:
         """puts a job into simulator queue"""
 
+        # cast input type
         if arguments['type'] == "2":
             inp = Semestr2Input(arguments["data"])
-        
-        iter = Iteration(inp, arguments['selected'])
-        
+
         with self._iterations_lock:
-            # return same if exists
             try:
-                return self._iterations[iter.id]
+                # try and return same if exists
+                test_id = Iteration._generate_id(inp)
+                return self._iterations[test_id]
             except KeyError:
+                # or create and save iteration
+                iter = Iteration(inp, arguments['selected'])
                 self._iterations[iter.id] = iter
 
         # config iter
         iter._sources_lock = self._sources_lock
         
-        print("Created iter ", iter)
-        
+        print("Created iteration ", iter.id, iter)
         self._handle_task(iter)
 
         return iter

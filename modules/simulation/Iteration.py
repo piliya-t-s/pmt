@@ -14,14 +14,13 @@ class Iteration:
         # задаю айди по входным даным
         self.id = self._generate_id(input)
         self.target = target
-        
+        self._future: concurrent.futures.Future = None
+        self.vnc_port: str = None
         self._future = None
         self.res_path = "scrdumps/" + self.id + "check"
 
-    _future: concurrent.futures.Future = None
-    vnc_port: str = None
-
-    def _generate_id(self, inp:IterationInput) -> str:
+    @staticmethod
+    def _generate_id(inp:IterationInput) -> str:
         json_str = json.dumps(inp.as_dict(), sort_keys=True)
         return hashlib.md5(json_str.encode()).hexdigest()[:4]
         
