@@ -26,7 +26,7 @@ class VM:
         if port is None:
             self._vnc_port = "none"
         else:
-            self._vnc_port = port
+            self._vnc_port = str(port)
     
         qemu_config = [ "qemu-system-i386", 
         "-qmp", "unix:/tmp/qmp" + self._id +".sock,server,nowait",
@@ -42,10 +42,9 @@ class VM:
         if vmstate is not None:
             qemu_config += ["-incoming", vmstate]
 
-        if port is not None:
-            qemu_config += ["-vnc", self._vnc_port]
-        else:
-            qemu_config += ["-vnc", "none"]
+        port_aligned = int(self._vnc_port)-5900
+        qemu_config += ["-vnc", "0.0.0.0:" + str(port_aligned)]
+
         
 
         print(self._id + " booting as " + str(qemu_config))
@@ -158,3 +157,7 @@ class VM:
 # с таблетом мышь работает только с дровами 
 # но абсолютное значение командой все равно не ставится
 # sock.sendall(b'{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "abs", "data" : { "axis": "x", "value" : 0 } }, { "type": "abs", "data" : { "axis": "y", "value" : 0 } } ] } }')
+
+#  "qemu-system-i386 -hda /drives/msdos_clean.qcow2 -hdb /drives/tyag.qcow2 -vga std -vnc 0.0.0.0:0" 
+
+  

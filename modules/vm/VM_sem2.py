@@ -1,54 +1,8 @@
 from modules.vm.VM import VM
+from modules.vm.Semestr2_input import Semestr2_input
 import time
 
-t1_labels = [
-    "m1", "Jnz", "x1", "y1", "m2", "Jby", "Jbz",
-    "h", "r", "m3(1)", "m3(2)", "m3(3)", "m3(4)", "m4(1)",
-    "m4(2)", "m4(3)", "m4(4)", "Jmz1", "Jmz2", "Jmz3", "Jmz4",
-    "Jon1", "Jon2", "Jon3", "Jon4", "Joz1", "Joz2", "Joz3",
-    "Joz4", "a1", "a2", "a3", "a4", "b1", "b2",
-    "b3", "b4", "p1", "p2", "p3", "p4", "c1",
-    "c2", "c3", "c4", "d1", "d2", "d3", "d4",
-    "x3(1)", "x3(2)", "x3(3)", "x3(4)", "z3(1)", "z3(2)", "z3(3)",
-    "z3(4)", "z4(1)", "z4(2)", "z4(3)", "z4(4)"
-]
-
-t2_labels = [
-    "Gв", "Gм", "Gо", "Gд", "Umax",
-    "Tg", "Cm", "Ry", 
-    "n0", "Cl", "Tf",
-    "Кп", "Ки", "Кд", 
-    "Кпс", "Кис", 
-]
-
-t3_labels = [
-    "Тип траектории",
-    "Радиус", "Скорость",
-    "Отклонение", "Время"
-]
-
-
-labels = t1_labels + t2_labels + t3_labels
-
 class VM_sem2(VM):
-    def parse_data(self, data):
-        """data - объект Semestr2_data"""
-
-        res = []
-        
-        for l in labels:
-            try:
-                res.append(float(data[l]))
-                
-            except ValueError:
-                if data[l] == "Прямая":
-                    res.append(0)
-                elif data[l] == "Окружность":
-                    res.append(1)
-                else:
-                    res.append(0)
-
-        return res
 
     def hover_to_modelirovanie(self):
         self.move_mouse_rel(-1000, -1000)
@@ -101,6 +55,7 @@ class VM_sem2(VM):
 
     def hover_to_trajectory(self):
         self.hover_to_modelirovanie()
+        time.sleep(0.01)
         self.l_click()
         time.sleep(0.01) # без этого клик регается на открытие
         self.move_mouse_rel(0, 25)
@@ -114,6 +69,7 @@ class VM_sem2(VM):
         self.l_click()
         time.sleep(0.05)
         self.move_mouse_rel(15, 0)
+        time.sleep(0.05)
         # выбор траектории
         if values[0] == 0: 
             self.move_mouse_rel(0, 32)
@@ -128,8 +84,10 @@ class VM_sem2(VM):
         self.fill_table(values[1:])
         print(values)
         time.sleep(0.1)
+        self.l_click()
+        time.sleep(0.1)
         self.send_key(['kp_enter'])
-        time.sleep(0.02)
+        time.sleep(0.25)
     
     def start_computing(self):
         time.sleep(0.025)
@@ -137,16 +95,15 @@ class VM_sem2(VM):
         time.sleep(0.025)
         self.l_click()
         time.sleep(0.025)
-        self.move_mouse_rel(0, 35)
+        self.move_mouse_rel(0, 36)
         time.sleep(0.025)
         self.l_click()
         time.sleep(0.025)
         self.send_key(['kp_enter'])
         time.sleep(0.025)
 
-    def fill(self, data):
-
-        values = self.parse_data(data)
+    def fill(self, data: Semestr2_input):
+        values = data.as_list()
         print(values)
 
         print("param_platform", values[:61])

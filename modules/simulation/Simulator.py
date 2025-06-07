@@ -1,55 +1,69 @@
-from modules.vm.VM_sem2 import VM_sem2
-from modules.eval_graph.eval_graph import *
 from modules.simulation.Iteration import Iteration
+from modules.vm.Semestr2_input import Semestr2_input
 
-import hashlib
-import time
 import threading
 import concurrent.futures
-import json
+import queue
 
-ports = [i for i in range(5900, 6001)]
 
-    
 class Simulator(threading.Thread):
 # =========== control
     def __init__(self):
         super().__init__()
 
-        # лок на файлы дисков для запуска 2 сема
-        self._sem2_sources_lock = threading.Lock()
-        self._ports = threading.Queue()
+        # список портов 5900-6000
+        self._ports = queue.LifoQueue()
+        for p in range(6000, 5899, -1):
+            self._ports.put(p)
 
+        # лок на файлы дисков
+        self._sources_lock = threading.Lock()
+        
+        # трекер итераций
         self._iterations_lock = threading.Lock()
         self._iterations = {}
 
+        # флаг остановки потока класса
         self._stop = threading.Event()
         self._stop.clear()
 
+        # экзекутор
         self._iter_executor = concurrent.futures.ThreadPoolExecutor(max_workers=10)
 
     def stop(self):
+        """останавливает выполнение потока класса"""
+
         self._iter_executor.shutdown(cancel_futures=True)
         self._stop.set()
 
-# ============ event loop
+    # ============ event loop
     def run(self):
+        """thread event loop"""
+
         while not self._stop.is_set():
             pass
 
+    def _handle_on_done(self, iter:Iteration):
+        """callback for finished iterations"""
+
+        if iter.vnc_port:
+            self._ports.put(iter.vnc_port)
+
     def _handle_task(self, iter: Iteration):
-        if iter.type == 2:
-            future = self._iter_executor.submit(self._sem2_iteration, iter)
-        else:
-            future = None
-        
+        """task handler"""
+
+        port = self._ports.get()
+        future = self._iter_executor.submit(iter.run, port)
         iter._future = future
 
-# ============ interaction
+    # ============ interaction
     def create_task(self, arguments: dict) -> Iteration:
         """puts a job into simulator queue"""
+
+        if arguments['type'] == "2":
+            inp = Semestr2_input(arguments["data"])
         
-        iter = Iteration(arguments['data'], arguments['selected'])
+        iter = Iteration(inp, arguments['selected'], on_done=self._handle_on_done)
         
         with self._iterations_lock:
             # return same if exists
@@ -58,87 +72,20 @@ class Simulator(threading.Thread):
             except KeyError:
                 self._iterations[iter.id] = iter
 
-        print("Receieved iter ", iter.id, arguments['data'], arguments['selected'])
+        # config iter
+        iter._sources_lock = self._sources_lock
+        
+        print("Created iter ", iter)
+        
         self._handle_task(iter)
 
         return iter
     
     def fetch_iteration(self, id:str) -> Iteration:
         """retrives an interation from tracker"""
-
-        try:
+        with self._iterations_lock:
+            # try:
+            #     return self._iterations[id]
+            # except KeyError:
+            #     return None
             return self._iterations[id]
-        except KeyError:
-            return None
-        
-    
-    def _sem2_iteration(self, iter):
-
-        # ==== config vm
-        print(f"[{threading.get_ident()}] starting iteration")
-
-        json_str = json.dumps(iter.data, sort_keys=True) 
-        vm_id = hashlib.md5(json_str.encode()).hexdigest()[:4]
-
-        vm = VM_sem2(id=vm_id)
-        print(f"[{threading.get_ident()}] initialized VM {vm._id}")
-
-        with self._sem2_sources_lock:
-            disk = "/tmp/" + vm._id + "disk"
-            prog = "/tmp/" + vm._id + "prog"
-            vm.create_overlay("/drives/msdos_clean.qcow2", disk)
-            vm.create_overlay("/drives/tyag.qcow2", prog)
-        
-        iter._vm = vm
-
-        # ==== run vm
-        vm.boot(disk, prog, vmstate="exec:cat /drives/sem2_vm")
-        time.sleep(0.5)
-        vm.fill(iter.data)
-
-        # сохраняемся
-        vm.make_save("last_iteration")
-        time.sleep(0.1)
-
-        # ==== start
-        vm.start_computing()
-        print(f"[{threading.get_ident()}] with {vm._id} started computation")
-
-        # проверяем прошел ли экран загрузки
-        vm.screendump("check")
-        time.sleep(0.05)
-
-        
-        print(f"[{threading.get_ident()}] with {vm._id} check in {iter.res_path}")
-
-        counter = 0
-        timeout = 15
-        while not is_mostly_black(iter.res_path):
-            print(f"[{threading.get_ident()}] with {vm._id} computation timeout: {counter}/{timeout} s")
-            if counter < timeout:
-                counter += 1
-            else:
-                vm.stop()
-                return (0, "timeout error")
-                # raise Exception("симуляция занимает слишком много времени")
-            
-            # time.sleep(0.25)
-            vm.move_mouse_rel(-500, -500)
-            vm.screendump("check")
-            time.sleep(1)
-        
-        time.sleep(0.25)
-        vm.screendump("result")
-
-        vm.stop()
-        
-        try:
-            # считаем отклонение
-            res = get_error_mask(iter.res_path)
-        except:
-            print("result parse error")
-            return (0, "result parse error")
-        
-        # сохраняем скриншот
-        ppm_to_png(iter.res_path, iter.res_path + ".png")
-        return res, iter.res_path + ".png"

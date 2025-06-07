@@ -4,6 +4,13 @@ import asyncio
 import websockets
 import json
 
+import traceback
+
+def format_exception(e: Exception):
+    tb = traceback.extract_tb(e.__traceback__)[-1]
+    return "error message: " + str(e) + " file " + tb.filename + " line " + str(tb.lineno)
+    
+
 sim = Simulator() # t for tyagunov
 
 # ----- Handler registry -----
@@ -16,94 +23,82 @@ def handler(action):
     return wrapper
 
 @handler("create_task")
-def create_task(arguments):
+def create_task(arguments:dict):
     try:
         iter = sim.create_task(arguments)
         return  {
             "return": {
-                "task_id": iter.id,
+                "id": iter.id,
             },
             "status": "accepted"
         }
     except Exception as e:
         return  {
             "return": {
-                "details": str(e)
+                "details": format_exception(e)
             },
             "status": "error"
         }
         
 @handler("fetch_iteration")
-def fetch_iteration(arguments):
-    i = sim.fetch_iteration(arguments['id'])
-    status = i.get_status()
-    if status == "in queue":
-        return     {   
-            "status": "in queue",
-            "return": {
-                "data": i.data,
-                "selected": i.target
-            }
-        }
-    
-    elif status == "running":
+def fetch_iteration(arguments:dict):
+    try:
+        id = arguments['id']
+        i = sim.fetch_iteration(id)
+        status = i.get_status()
+    except Exception as e:
         return {   
-            "status": "running",
+            "status": "error",
             "return": {
-                "data": i.data,
-                "selected": i.target,
-                "vnc": i._vm._vnc_port,
-            }
-        }
-    
-    elif status == "done":
-        return  {   
-            "status": "done",
-            "return": {
-                "data": i.data,
-                "selected": i.target,
-                "result": {
-                    "sim_error": i._future.result(),
-                    "path": i.res_path,
-                }
+                "details": format_exception(e)
             }
         }
 
+    if status == "done":
+        result = {"sim_error": i.get_result()}
+        output = i.res_path
+    elif status == "running":
+        result = None
+        output = i.vnc_port
+    elif status: # in queue
+        result = None
+        output = None     
+
+    return {   
+        "status": status,
+        "return": {
+            "id": id,
+            "input": i.input.as_dict(),
+            "output": output, 
+            "result": result
+        }
+    }
+
 @handler("echo")
-def handle_echo(arguments):
+def handle_echo(arguments:dict):
     return {"return": arguments}
 
 
 # ----- Request processor -----
-async def process_message(websocket, line):
-    try:
-        req = json.loads(line)
-    except json.JSONDecodeError:
-        res =  {"error": "invalid_json"}
-        await websocket.send(json.dumps(res) + "\n")
-        return
-
-    action = req.get("execute")
-
-    if action not in handlers:
-        res = {"error": f"unknown_action '{action}'"}
-
-    try:
-        res = handlers[action](req['arguments'])
-    except Exception as e:
-        res = {"error": "handler_failed", "details": str(e)}
-    
-    await websocket.send(json.dumps(res) + "\n")
-
-
 async def handler(websocket):
     async for message in websocket:
+
         try:
-            print(message)
-            await asyncio.create_task(process_message(websocket, message))
+            req = json.loads(message)
+            action = req.get("execute")
         except json.JSONDecodeError:
-            # if message is not JSON, just echo it
-            await websocket.send("Error parsing json\n")
+            res = {"error": "invalid_json"}
+            
+        try:
+            if req:
+                res = handlers[action](req['arguments'])
+        except KeyError as e:
+            res = {"error": f"unknown_action '{action}'"}
+        except Exception as e:
+            res = {"error": "handler_failed", "details": format_exception(e)}
+
+        
+        await websocket.send(json.dumps(res) + "\n")
 
 async def main():
     async with websockets.serve(handler, "0.0.0.0", 3001):

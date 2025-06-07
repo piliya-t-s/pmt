@@ -4,3 +4,6 @@ numpy
 pathlib
 qemu.qmp
 websockets
+vncdotool
+fastapi
+uvicorn

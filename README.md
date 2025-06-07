@@ -18,28 +18,30 @@ response:
 #### commands:
 create_task
 запрашивает запуск программы с 
-фиксированными параметрами ("selected": None)
+фиксированными параметрами ("selected": None) //сейчас поддерживается только None
 или перебор ("selected": [str])
 ```
 ->
     {
         "execute": "create_task", 
         "arguments" : {
-            "data": Semestr2_data,
-            "selected": None | {str: [float]} # str - ключи data : float - значения для подстановки
+            "type": "1", "2", "3" // семестр
+            "input": Iteration_input,
+            "selected": None | {str: [float]} //str - ключи data : float - значения для подстановки
         }
     }
 
 <-
     {
         "return": {
-            "task_id": str,
+            "id": str,
         },
         "status": "accepted" | "error"
     }
 ```
 
 fetch_iteration
+запрашивает результаты выполнения программы
 ```
 ->
     {
@@ -53,8 +55,10 @@ fetch_iteration
     {   
         "status": "in queue",
         "return": {
-            "data": Semestr2_data,
-            "selected": None | {str: [float]}
+            "id": str,
+            "input": Semestr2_input,
+            "output": None,
+            "result": None
         }
     }
 
@@ -62,9 +66,10 @@ fetch_iteration
     {   
         "status": "running",
         "return": {
-            "data": Semestr2_data,
-            "selected": None | {str: [float]},
-            "vnc": int,
+            "id": str,
+            "input": Semestr2_input,
+            "output": str, //vnc url
+            "result": None
         }
     }
 
@@ -72,11 +77,11 @@ fetch_iteration
     {   
         "status": "done",
         "return": {
-            "data": Semestr2_data,
-            "selected": None | {str: [float]},
+            "id": str,
+            "input": Semestr2_input,
+            "output": str, //result screenshot url
             "result": {
-                "sim_error": float,
-                "path": str,
+                "sim_error": float
             }
         }
     }
@@ -88,9 +93,9 @@ fetch_iteration
 каждая задача Task состоит из одной или более итераций программы Iteration
 
 
-#### objects:
+#### classes:
 ```
-Semestr2_data = {
+sem2inp = {
     "m1": float,
     "Jnz": float,
     "x1": float,
@@ -155,32 +160,67 @@ Semestr2_data = {
     "Gм": float,
     "Gо": float,
     "Gд": float,
-    Umax: float,
-    Tg: float,
-    n0: float,
+    "Umax": float,
+    "Tg": float,
+    "n0": float,
     "Кп": float,
     "Кпс": float,
-    Cm: float,
-    Cl: float,
+    "Cm": float,
+    "Cl": float,
     "Ки": float,
     "Кис": float,
-    Ry: float,
-    Tf: float,
+    "Ry": float,
+    "T"f": float,
     "Кд": float,
     "Радиус": float,
     "Скорость": float,
     "Отклонение": float,
     "Время": float,
-    "Тип траектории": str # "Прямая" | "Окружность"
+    "Тип траектории": str //"Прямая" | "Окружность"
 }
 
-Iteration = {
-    "id": str, # hex от входных данных
-    "type": 1 | 2 | 3, # вариант проги (семестр)
-    "data": Semestr2_data,
-    "target": {str: [float] }, # переменные для перебора
-    "_future": concurrent.futures.Future,
-    "res_path": None | str,
-    get_result()
-}
+
+not meant to be used! abstract class for input types
+Iteration_input():
+    """not meant to be used! abstract class for input types"""
+
+    __init__(self, input:dict): // sem2inp
+    
+    as_list(self): list
+    
+    as_dict(self): dict
+
+
+Semestr2_input(Iteration_input):
+    def _parse_data(self, input:dict) -> list:
+        """парс данных конкретно по второму семестру
+        data - dict по Semestr2_input"""
+
+        res = []
+        
+        for l in labels:
+            try:
+                res.append(float(input[l]))
+                
+            except ValueError:
+                if input[l] == "Прямая":
+                    res.append(0)
+                elif input[l] == "Окружность":
+                    res.append(1)
+                else:
+                    res.append(0)
+
+        return res
+
+Iteration(self, input:Iteration_input, target: None | dict, on_done=None)
+
+    _generate_id(inp:Iteration_input) -> str:
+        
+    get_result(): self._future.result() | None
+    
+    get_status(self): "done" | "running" | "in queue"
+
+    run(port): None //runs callback
+       
+
 ```
