@@ -1,8 +1,8 @@
 from modules.vm.VM import VM
-from modules.vm.Semestr2_input import Semestr2_input
+from modules.vm.Semestr2Input import Semestr2Input
 import time
 
-class VM_sem2(VM):
+class Sem2VM(VM):
 
     def hover_to_modelirovanie(self):
         self.move_mouse_rel(-1000, -1000)
@@ -102,7 +102,7 @@ class VM_sem2(VM):
         self.send_key(['kp_enter'])
         time.sleep(0.025)
 
-    def fill(self, data: Semestr2_input):
+    def fill(self, data: Semestr2Input):
         values = data.as_list()
         print(values)
 

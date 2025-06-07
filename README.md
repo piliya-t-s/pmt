@@ -26,7 +26,7 @@ create_task
         "execute": "create_task", 
         "arguments" : {
             "type": "1", "2", "3" // семестр
-            "input": Iteration_input,
+            "input": IterationInput,
             "selected": None | {str: [float]} //str - ключи data : float - значения для подстановки
         }
     }
@@ -56,7 +56,7 @@ fetch_iteration
         "status": "in queue",
         "return": {
             "id": str,
-            "input": Semestr2_input,
+            "input": Semestr2Input,
             "output": None,
             "result": None
         }
@@ -67,8 +67,8 @@ fetch_iteration
         "status": "running",
         "return": {
             "id": str,
-            "input": Semestr2_input,
-            "output": str, //vnc url
+            "input": Semestr2Input,
+            "output": str, //vnc address: "127.0.0.1:{port}"
             "result": None
         }
     }
@@ -78,8 +78,8 @@ fetch_iteration
         "status": "done",
         "return": {
             "id": str,
-            "input": Semestr2_input,
-            "output": str, //result screenshot url
+            "input": Semestr2Input,
+            "output": str, // result screenshot file name: on path /scrdumps/{filename}
             "result": {
                 "sim_error": float
             }
@@ -181,7 +181,7 @@ sem2inp = {
 
 
 not meant to be used! abstract class for input types
-Iteration_input():
+IterationInput():
     """not meant to be used! abstract class for input types"""
 
     __init__(self, input:dict): // sem2inp
@@ -191,10 +191,10 @@ Iteration_input():
     as_dict(self): dict
 
 
-Semestr2_input(Iteration_input):
+Semestr2Input(IterationInput):
     def _parse_data(self, input:dict) -> list:
         """парс данных конкретно по второму семестру
-        data - dict по Semestr2_input"""
+        data - dict по Semestr2Input"""
 
         res = []
         
@@ -212,9 +212,9 @@ Semestr2_input(Iteration_input):
 
         return res
 
-Iteration(self, input:Iteration_input, target: None | dict, on_done=None)
+Iteration(self, input:IterationInput, target: None | dict, on_done=None)
 
-    _generate_id(inp:Iteration_input) -> str:
+    _generate_id(inp:IterationInput) -> str:
         
     get_result(): self._future.result() | None
     

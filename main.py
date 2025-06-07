@@ -2,14 +2,11 @@ import json
 from modules.simulation.Simulator import *
 import asyncio
 import websockets
-import json
-
 import traceback
 
 def format_exception(e: Exception):
     tb = traceback.extract_tb(e.__traceback__)[-1]
     return "error message: " + str(e) + " file " + tb.filename + " line " + str(tb.lineno)
-    
 
 sim = Simulator() # t for tyagunov
 

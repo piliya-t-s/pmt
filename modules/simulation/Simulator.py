@@ -1,5 +1,5 @@
 from modules.simulation.Iteration import Iteration
-from modules.vm.Semestr2_input import Semestr2_input
+from modules.vm.Semestr2Input import Semestr2Input
 
 import threading
 import concurrent.futures
@@ -53,7 +53,7 @@ class Simulator(threading.Thread):
         """task handler"""
 
         port = self._ports.get()
-        future = self._iter_executor.submit(iter.run, port)
+        future = self._iter_executor.submit(iter.run, port, self._handle_on_done)
         iter._future = future
 
     # ============ interaction
@@ -61,9 +61,9 @@ class Simulator(threading.Thread):
         """puts a job into simulator queue"""
 
         if arguments['type'] == "2":
-            inp = Semestr2_input(arguments["data"])
+            inp = Semestr2Input(arguments["data"])
         
-        iter = Iteration(inp, arguments['selected'], on_done=self._handle_on_done)
+        iter = Iteration(inp, arguments['selected'])
         
         with self._iterations_lock:
             # return same if exists

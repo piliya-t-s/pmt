@@ -1,4 +1,4 @@
-class Iteration_input():
+class IterationInput():
     """not meant to be used! abstract class for input types"""
 
     def __init__(self, input:dict):

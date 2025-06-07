@@ -1,4 +1,4 @@
-from modules.vm.Iteration_input import Iteration_input
+from modules.vm.IterationInput import IterationInput
 
 t1_labels = [
     "m1", "Jnz", "x1", "y1", "m2", "Jby", "Jbz",
@@ -29,10 +29,10 @@ t3_labels = [
 labels = t1_labels + t2_labels + t3_labels
 
 
-class Semestr2_input(Iteration_input):
+class Semestr2Input(IterationInput):
     def _parse_data(self, input:dict) -> list:
         """парс данных конкретно по второму семестру
-        data - dict по Semestr2_input"""
+        data - dict по Semestr2Input"""
 
         res = []
         

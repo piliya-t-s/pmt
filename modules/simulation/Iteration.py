@@ -1,40 +1,27 @@
-# Iteration = {
-#     "id": str, # hex от входных данных
-#     "type": 1 | 2 | 3, # вариант проги (семестр)
-#     "input": Semestr2_data,
-#     "target": {str: [float] }, # переменные для перебора
-#     "_future": concurrent.futures.Future,
-#     "res_path": None | str,
-#     get_result()
-# }
-
-from modules.vm.VM_sem2 import VM_sem2
+from modules.vm.Sem2VM import Sem2VM
 from modules.eval_graph.eval_graph import *
-from modules.vm.Iteration_input import Iteration_input
-from modules.vm.Semestr2_input import Semestr2_input
+from modules.vm.IterationInput import IterationInput
+from modules.vm.Semestr2Input import Semestr2Input
 import json
 import hashlib
 import threading
-from modules.vm.VM import VM
 import time
+import concurrent.futures
 
 class Iteration:
-    def __init__(self, input:Iteration_input, target: None | dict, on_done=None):
-        if on_done is None:
-            print("no callback specified")
-        else:
-            self._on_done = on_done
-
-        # self._lock = threading.Lock()
+    def __init__(self, input:IterationInput, target: None | dict):
         self.input = input
         # задаю айди по входным даным
         self.id = self._generate_id(input)
         self.target = target
-        self.vnc_port = None
+        
         self._future = None
         self.res_path = "scrdumps/" + self.id + "check"
 
-    def _generate_id(self, inp:Iteration_input) -> str:
+    _future: concurrent.futures.Future = None
+    vnc_port: str = None
+
+    def _generate_id(self, inp:IterationInput) -> str:
         json_str = json.dumps(inp.as_dict(), sort_keys=True)
         return hashlib.md5(json_str.encode()).hexdigest()[:4]
         
@@ -52,8 +39,11 @@ class Iteration:
         else:
             return "in queue"
 
-    def run(self, port):
-        if not isinstance(self.input, Semestr2_input):
+    def run(self, port, on_done):
+        if on_done is None:
+            print("no callback specified")
+
+        if not isinstance(self.input, Semestr2Input):
             print("only sem2 supported now, given", type(self.input))
             return
         
@@ -65,7 +55,7 @@ class Iteration:
         # json_str = json.dumps(self.input, sort_keys=True) 
         # vm_id = hashlib.md5(json_str.encode()).hexdigest()[:4]
         
-        vm = VM_sem2(id=self.id)
+        vm = Sem2VM(id=self.id)
         print(f"[{threading.get_ident()}] initialized VM {vm._id}")
 
         with self._sources_lock:
@@ -128,7 +118,7 @@ class Iteration:
         
         # сохраняем скриншот
         ppm_to_png(self.res_path, self.res_path + ".png")
-        
+
         self.vnc_port = None
-        self._on_done(self)
+        on_done(self)
         return res, self.res_path + ".png"
