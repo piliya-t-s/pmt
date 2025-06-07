@@ -39,17 +39,18 @@ def create_task(arguments:dict):
         
 @handler("fetch_iteration")
 def fetch_iteration(arguments:dict):
-    try:
-        id = arguments['id']
-        i = sim.fetch_iteration(id)
-        status = i.get_status()
-    except Exception as e:
+    id = arguments['id']
+    i = sim.fetch_iteration(id)
+
+    if i is None:
         return {   
             "status": "error",
             "return": {
-                "details": format_exception(e)
+                "details": "no iteration with such id"
             }
         }
+
+    status = i.get_status()
 
     if status == "done":
         result = {"sim_error": i.get_result()}

@@ -82,11 +82,10 @@ class Simulator(threading.Thread):
 
         return iter
     
-    def fetch_iteration(self, id:str) -> Iteration:
+    def fetch_iteration(self, id:str) -> Iteration | None:
         """retrives an interation from tracker"""
         with self._iterations_lock:
-            # try:
-            #     return self._iterations[id]
-            # except KeyError:
-            #     return None
-            return self._iterations[id]
+            try:
+                return self._iterations[id]
+            except KeyError:
+                return None
