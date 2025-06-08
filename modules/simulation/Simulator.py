@@ -92,4 +92,4 @@ class Simulator(threading.Thread):
                 return self._iterations[id]
             except KeyError:
                 return None
-            
+

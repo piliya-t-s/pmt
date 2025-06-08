@@ -32,25 +32,34 @@ class Iteration:
         json_str = json.dumps(inp.as_dict(), sort_keys=True)
         return hashlib.md5(json_str.encode()).hexdigest()[:4]
 
-    def get_result(self):
-        """returns the result of computation"""
+    def get_result(self) -> tuple[float, str] | Exception:
+        """returns the result of iteration or an Excepton"""
+
         if self._future.done():
-            return self._future.result()
+            try:
+                return self._future.result()
+            except Exception as e:
+                return e
         else:
             return None
 
     def get_status(self):
-        """return string based on current state of an iteration: done | running | in queue"""
+        """return string based on current state of an iteration: 
+        done | running | in queue | error"""
 
-        if self._future.done():
+        if self._future.exception():
+            return "error"
+        elif self._future.done():
             return "done"
         elif self._future.running():
             return "running"
         else:
             return "in queue"
 
-    def run(self, port, on_done):
-        """starts an iteration"""
+    def run(self, port, on_done) -> tuple[float, str]:
+        """starts an iteration
+        returns either (float, result path)"""
+        
         if on_done is None:
             print("no callback specified")
 
@@ -117,13 +126,9 @@ class Iteration:
 
         vm.stop()
 
-        try:
-            # считаем отклонение
-            res = get_error_mask(self.res_path)
-        except Exception as e:
-            e_str = "result parse error: " + str(e)
-            print(e_str)
-            return (-1, e_str)
+
+        # считаем отклонение
+        res = get_error_mask(self.res_path)
 
         # сохраняем скриншот
         ppm_to_png(self.res_path, self.res_path + ".png")

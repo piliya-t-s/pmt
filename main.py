@@ -25,10 +25,10 @@ def handler(action):
 @handler("create_task")
 def create_task(arguments:dict):
     try:
-        iter = sim.create_task(arguments)
+        iteration = sim.create_task(arguments)
         return  {
             "return": {
-                "id": iter.id,
+                "id": iteration.id,
             },
             "status": "accepted"
         }
@@ -42,7 +42,7 @@ def create_task(arguments:dict):
         
 @handler("fetch_iteration")
 def fetch_iteration(arguments:dict):
-    req_id = arguments['id']        
+    req_id = arguments['id'] 
     i = sim.fetch_iteration(req_id)
 
     if i is None:
@@ -56,16 +56,19 @@ def fetch_iteration(arguments:dict):
     status = i.get_status()
 
     if status == "done":
-        result = {"sim_error": i.get_result()}
+        result = i.get_result()
         output = i.res_path
     elif status == "running":
         result = None
         output = i.vnc_port
+    elif status == "error":
+        result = "error"
+        output = format_exception(i.get_result())
     else: # in queue
         result = None
-        output = None     
+        output = None
 
-    return {   
+    return {
         "status": status,
         "return": {
             "id": req_id,

@@ -9,10 +9,10 @@ docker run -it --rm -v %cd%\scrdumps:/scrdumps --name pmt -p 127.0.0.1:3000:3000
 client -> server
 
 request:
-{"execute": str, "arguments" : obj }
+{ "execute": str, "arguments" : obj }
 
 response:
-{"return": obj, "status": str }
+{ "status": str, "return": obj }
 ```
 
 #### commands:
@@ -56,7 +56,7 @@ fetch_iteration
         "status": "in queue",
         "return": {
             "id": str,
-            "input": Semestr2Input,
+            "input": IterationInput,
             "output": None,
             "result": None
         }
@@ -67,7 +67,7 @@ fetch_iteration
         "status": "running",
         "return": {
             "id": str,
-            "input": Semestr2Input,
+            "input": IterationInput,
             "output": str, //vnc address: "127.0.0.1:{port}"
             "result": None
         }
@@ -78,11 +78,22 @@ fetch_iteration
         "status": "done",
         "return": {
             "id": str,
-            "input": Semestr2Input,
+            "input": IterationInput,
             "output": str, // result screenshot file name: on path /scrdumps/{filename}
             "result": {
                 "sim_error": float
             }
+        }
+    }
+
+<-
+    {   
+        "status": "error",
+        "return": {
+            "id": str,
+            "input": IterationInput,
+            "output": str, //error message 
+            "result": "error"
         }
     }
 ```

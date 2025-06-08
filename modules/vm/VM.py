@@ -63,7 +63,7 @@ class VM:
         self._socket.connect('/tmp/qmp' + self.id + '.sock')
         time.sleep(0.25)
         self._socket.sendall(b'{"execute":"qmp_capabilities"}')
-        self._socket.sendall(b'{ "execute": "cont" }')
+        self._socket.sendall(b'{"execute":"cont"}')
         self.l_click()
         self._process = qemu_process
 
@@ -71,10 +71,9 @@ class VM:
     def stop(self) -> None:
         """stops the vm"""
 
-        try:
+        # можно добавить свой эксепшн
+        if self._process.poll() is None:
             self._process.terminate()
-        except Exception as e:
-            print("Error stopping vm: ", str(e))
 
     def send_key(self, keys) -> None:
         """keys - строка или list строк.

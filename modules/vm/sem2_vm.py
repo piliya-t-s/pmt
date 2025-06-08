@@ -1,5 +1,5 @@
 import time
-from modules.vm.VM import VM
+from modules.vm.vm import VM
 from modules.vm.semestr2_input import Semestr2Input
 
 
