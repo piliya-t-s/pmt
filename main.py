@@ -1,10 +1,13 @@
 import json
-from modules.simulation.Simulator import *
 import asyncio
-import websockets
 import traceback
+import websockets
+from modules.simulation.simulator import Simulator
+
 
 def format_exception(e: Exception):
+    """adds traceback to error message"""
+
     tb = traceback.extract_tb(e.__traceback__)[-1]
     return "error message: " + str(e) + " file " + tb.filename + " line " + str(tb.lineno)
 
@@ -39,8 +42,8 @@ def create_task(arguments:dict):
         
 @handler("fetch_iteration")
 def fetch_iteration(arguments:dict):
-    id = arguments['id']
-    i = sim.fetch_iteration(id)
+    req_id = arguments['id']        
+    i = sim.fetch_iteration(req_id)
 
     if i is None:
         return {   
@@ -58,14 +61,14 @@ def fetch_iteration(arguments:dict):
     elif status == "running":
         result = None
         output = i.vnc_port
-    elif status: # in queue
+    else: # in queue
         result = None
         output = None     
 
     return {   
         "status": status,
         "return": {
-            "id": id,
+            "id": req_id,
             "input": i.input.as_dict(),
             "output": output, 
             "result": result
@@ -78,7 +81,7 @@ def handle_echo(arguments:dict):
 
 
 # ----- Request processor -----
-async def handler(websocket):
+async def socket_ware(websocket):
     async for message in websocket:
 
         try:
@@ -86,20 +89,18 @@ async def handler(websocket):
             action = req.get("execute")
         except json.JSONDecodeError:
             res = {"error": "invalid_json"}
-            
+
         try:
-            if req:
-                res = handlers[action](req['arguments'])
-        except KeyError as e:
+            res = handlers[action](req['arguments'])
+        except KeyError:
             res = {"error": f"unknown_action '{action}'"}
         except Exception as e:
             res = {"error": "handler_failed", "details": format_exception(e)}
 
-        
         await websocket.send(json.dumps(res) + "\n")
 
 async def main():
-    async with websockets.serve(handler, "0.0.0.0", 3001):
+    async with websockets.serve(socket_ware, "0.0.0.0", 3001):
         print("WebSocket server started at ws://0.0.0.0:3001")
         await asyncio.Future()  # run forever
 

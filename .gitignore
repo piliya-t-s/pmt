@@ -8,3 +8,4 @@ run.bat
 attach.bat
 web/
 scrdumps/*
+__pycache__/

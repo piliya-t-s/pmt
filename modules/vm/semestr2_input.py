@@ -1,4 +1,4 @@
-from modules.vm.IterationInput import IterationInput
+from modules.vm.iteration_input import IterationInput
 
 t1_labels = [
     "m1", "Jnz", "x1", "y1", "m2", "Jby", "Jbz",
@@ -30,20 +30,22 @@ labels = t1_labels + t2_labels + t3_labels
 
 
 class Semestr2Input(IterationInput):
-    def _parse_data(self, input:dict) -> list:
+    """2 semester implemenntation of IterationInput"""
+
+    def _parse_data(self, inp:dict) -> list:
         """парс данных конкретно по второму семестру
         data - dict по Semestr2Input"""
 
         res = []
-        
+
         for l in labels:
             try:
-                res.append(float(input[l]))
-                
+                res.append(float(inp[l]))
+
             except ValueError:
-                if input[l] == "Прямая":
+                if inp[l] == "Прямая":
                     res.append(0)
-                elif input[l] == "Окружность":
+                elif inp[l] == "Окружность":
                     res.append(1)
                 else:
                     res.append(0)

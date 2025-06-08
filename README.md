@@ -88,9 +88,8 @@ fetch_iteration
 ```
 
 ## Simulator class
-симулятор - многопоточный класс для управления симуляциями программ.
-каждый запрос расчетов - добавление задачи Task в очередь
-каждая задача Task состоит из одной или более итераций программы Iteration
+Simulator - класс-поток для управления симуляциями программ.
+каждый запрос расчетов - добавление задачи Iteration в очередь выполнения
 
 
 #### classes:
@@ -184,7 +183,7 @@ not meant to be used! abstract class for input types
 IterationInput():
     """not meant to be used! abstract class for input types"""
 
-    __init__(self, input:dict): // sem2inp
+    __init__(self, inp:dict): // sem2inp
     
     as_list(self): list
     
@@ -192,7 +191,7 @@ IterationInput():
 
 
 Semestr2Input(IterationInput):
-    def _parse_data(self, input:dict) -> list:
+    def _parse_data(self, inp:dict) -> list:
         """парс данных конкретно по второму семестру
         data - dict по Semestr2Input"""
 
@@ -214,7 +213,7 @@ Semestr2Input(IterationInput):
 
 Iteration(self, input:IterationInput, target: None | dict, on_done=None)
 
-    _generate_id(inp:IterationInput) -> str:
+    generate_id(inp:IterationInput) -> str:
         
     get_result(): self._future.result() | None
     

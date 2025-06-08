@@ -2,34 +2,44 @@ import time
 import subprocess
 import os
 import socket
+import threading
 
 class VM:
-    def __init__(self, id=None):
-        if id is None:
-            self._id = os.urandom(2).hex()
+    """общий класс виртуальной машины.
+    предоставляет интерфейс для пользовательской работы с виртуальной машиной в целом"""
+
+    def __init__(self, vm_id=None):
+        if vm_id is None:
+            self.id = os.urandom(2).hex()
         else:
-            self._id = id
-        
+            self.id = vm_id
+
         self._vnc_port = None
+        self._socket: socket.socket
+        self._process: subprocess.Popen
 
-        print(self._id + " initialized")
+        print(self.id + " initialized")
 
-    def create_overlay(self, source:str, dest:str) -> None:
-        subprocess.run([
-            "qemu-img", "create", "-f", "qcow2",
-            "-b", source,
-            "-F", "qcow2", dest
-        ], check=True)
+    def create_overlay(self, source:str, dest:str, file_lock:threading.Lock) -> None:
+        """подготавливает копию исходных файлов программ"""
+
+        with file_lock:
+            subprocess.run([
+                "qemu-img", "create", "-f", "qcow2",
+                "-b", source,
+                "-F", "qcow2", dest
+            ], check=True)
 
     def boot(self, disk_path:str, prog_path:str, vmstate:str=None, port:int=None) -> None:
+        """boots the vm"""
 
         if port is None:
             self._vnc_port = "none"
         else:
             self._vnc_port = str(port)
-    
+
         qemu_config = [ "qemu-system-i386", 
-        "-qmp", "unix:/tmp/qmp" + self._id +".sock,server,nowait",
+        "-qmp", "unix:/tmp/qmp" + self.id +".sock,server,nowait",
         "-hda", disk_path, 
         "-hdb", prog_path,
         "-icount", "shift=7,align=off,sleep=off",
@@ -45,14 +55,12 @@ class VM:
         port_aligned = int(self._vnc_port)-5900
         qemu_config += ["-vnc", "0.0.0.0:" + str(port_aligned)]
 
-        
-
-        print(self._id + " booting as " + str(qemu_config))
+        print(self.id + " booting as " + str(qemu_config))
         qemu_process = subprocess.Popen(qemu_config)
 
         time.sleep(0.25)  # wait for DOS prompt
-        self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self._socket.connect('/tmp/qmp' + self._id + '.sock')
+        self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) # pylint: disable=no-member
+        self._socket.connect('/tmp/qmp' + self.id + '.sock')
         time.sleep(0.25)
         self._socket.sendall(b'{"execute":"qmp_capabilities"}')
         self._socket.sendall(b'{ "execute": "cont" }')
@@ -68,18 +76,22 @@ class VM:
         except Exception as e:
             print("Error stopping vm: ", str(e))
 
-    def send_key(self, keys):
-        """keys - string or array of nums and chars"""
+    def send_key(self, keys) -> None:
+        """keys - строка или list строк.
+        строка автоматически разбивается на list букв.
+        в listе можно использовать ключевые слова (например kp_enter),
+        при разделении строки, только специальные символы
+        адаптируются под соотвествующие кейворды"""
 
-        if type(keys) is str:
+        if isinstance(keys, str):
             keys= list(keys)
-    
-        keylist = ""
 
+        keylist = ""
         for k in keys:
-            if type(k) is int:
+            # преобразование в кейворды
+            if isinstance(k, int):
                 keylist = keylist + '{"type": "number", "data":' + str(k) + '},'
-            if type(k) is str:
+            if isinstance(k, str):
                 if k == ".":
                     k = "dot"
                 if k == "-":
@@ -93,7 +105,7 @@ class VM:
                 keylist = keylist + '{"type": "qcode", "data": "' + k + '"},'
 
         msg = '{"execute": "send-key", "arguments": {"keys": [' + keylist[:-1] + ']}}'
-        
+
         # print(msg)
         self._socket.sendall(msg.encode())
         # output = self._socket.recv(4096)
@@ -101,45 +113,63 @@ class VM:
         # return output.decode()
 
     def move_mouse_rel(self, x, y):
-        msg = '{ "execute": "input-send-event" , "arguments": { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : ' + str(x) + \
-        ' } }, { "type": "rel", "data" : { "axis": "y", "value" : ' + str(y) + ' } } ] } }'
-        
+        """передвигает мышь на x, y относительно предыдущего положения"""
+
+        msg = '{ "execute": "input-send-event" , "arguments": \
+                { "events": [ { "type": "rel", "data" : { "axis": "x", "value" : ' + str(x) + \
+                ' } }, { "type": "rel", "data" : { "axis": "y", "value" : ' + str(y) + ' } } ] } }'
+
         self._socket.sendall(msg.encode())
-        
+
         # output = self._socket.recv(4096)
         # time.sleep(0.05)
         # return output.decode()
 
     def make_save(self, name):
-        msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "savevm ' + str(name) + '" }}'
+        """делает quick-save с названием name, 
+        сохраняет полное состояние виртуальной машины"""
+
+        msg = '{   "execute": "human-monitor-command", \
+                "arguments": { "command-line": "savevm ' + str(name) + '" }}'
         self._socket.sendall(msg.encode())
 
     def load_save(self, name):
-        msg = '{   "execute": "human-monitor-command", "arguments": {     "command-line": "loadvm ' + str(name) + '" }}'
+        """загружает quick-save с названием name"""
+
+        msg = '{   "execute": "human-monitor-command", \
+                "arguments": { "command-line": "loadvm ' + str(name) + '" }}'
         self._socket.sendall(msg.encode())
 
     def l_click(self):
-        self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn", "data" : { "down": true, "button": "left" } } ] } }')
-        self._socket.sendall(b'{ "execute": "input-send-event", "arguments": { "events": [ { "type": "btn","data" : { "down": false, "button": "left" } } ] } }')
+        """нажимает ЛКМ"""
+
+        self._socket.sendall(b'{ "execute": "input-send-event", "arguments": \
+                            { "events": [ { "type": "btn", "data": \
+                            { "down": true, "button": "left" } } ] } }')
+
+        self._socket.sendall(b'{ "execute": "input-send-event", "arguments": \
+                            { "events": [ { "type": "btn","data": \
+                            { "down": false, "button": "left" } } ] } }')
 
         # output = self._socket.recv(4096)
         # time.sleep(0.02)
         # return output.decode()
 
     def fill_table(self, values):
+        """ заполняет таблицу.
+        для каждого значения values: ввод, tab"""
+
         for i in values:
             if i is not None:
                 self.send_key(str(round(i, 3)))
                 time.sleep(0.005 * len(str(i)))
             self.send_key(['tab'])
-        
         # output = self._socket.recv(4096)
         # return output.decode()
-            
 
     def screendump(self, name):
         msg = '{ "execute": "screendump", \
-        "arguments": { "filename": "/scrdumps/' + self._id + name + '" } }'
+        "arguments": { "filename": "/scrdumps/' + self.id + name + '" } }'
         
         self._socket.sendall(msg.encode())
 
