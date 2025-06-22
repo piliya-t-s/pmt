@@ -1,10 +1,17 @@
-FROM debian:bookworm AS builder
+FROM debian:bookworm-slim AS builder
 
-RUN apt update && apt install -y \
-    qemu-system-x86 \
-    python3 python3-pip \
-    # socat \
-    iproute2\
+RUN apt update
+RUN apt install -y --no-install-recommends \
+    qemu-system-i386 \
+    qemu-system-gui \
+    qemu-utils \
+    python3 python3-pip
+
+RUN apt install -y --no-install-recommends \
+    mtools dosfstools mkisofs\
+    socat \ 
+    libgl1 \
+    # iproute2 \
     && apt clean
 
 COPY requirements.txt .

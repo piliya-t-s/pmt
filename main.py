@@ -3,15 +3,19 @@ import asyncio
 import traceback
 import websockets
 from modules.simulation.simulator import Simulator
-
+from modules.vm.vm_manager import VMManager
 
 def format_exception(e: Exception):
     """adds traceback to error message"""
 
-    tb = traceback.extract_tb(e.__traceback__)[-1]
-    return "error message: " + str(e) + " file " + tb.filename + " line " + str(tb.lineno)
+    tb = traceback.extract_tb(e.__traceback__)
+    res = []
+    for trace in tb:
+        res.append("error message: " + str(e) + " file " + trace.filename + " line " + str(trace.lineno))
+    return str(res)
 
-sim = Simulator() # t for tyagunov
+mng = VMManager()
+sim = Simulator(mng) # t for tyagunov
 
 # ----- Handler registry -----
 handlers = {}
@@ -22,24 +26,24 @@ def handler(action):
         return func
     return wrapper
 
-@handler("create_task")
-def create_task(arguments:dict):
+@handler("submit_iteration")
+def submit_iteration(arguments:dict):
     try:
-        iteration = sim.create_task(arguments)
+        iteration = sim.submit_iteration(arguments)
         return  {
             "return": {
                 "id": iteration.id,
             },
             "status": "accepted"
         }
-    except Exception as e:
+    except Exception as e: # pylint: disable=broad-exception-caught
         return  {
             "return": {
                 "details": format_exception(e)
             },
             "status": "error"
         }
-        
+
 @handler("fetch_iteration")
 def fetch_iteration(arguments:dict):
     req_id = arguments['id'] 
@@ -97,7 +101,7 @@ async def socket_ware(websocket):
             res = handlers[action](req['arguments'])
         except KeyError:
             res = {"error": f"unknown_action '{action}'"}
-        except Exception as e:
+        except Exception as e: # pylint: disable=broad-exception-caught
             res = {"error": "handler_failed", "details": format_exception(e)}
 
         await websocket.send(json.dumps(res) + "\n")

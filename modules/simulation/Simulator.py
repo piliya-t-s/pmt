@@ -1,24 +1,19 @@
 import threading
 import concurrent.futures
-import queue
+from modules.vm.vm_manager import VMManager
+from modules.vm.vmconfig import VMConfig
 from modules.simulation.iteration import Iteration
-from modules.vm.semestr2_input import Semestr2Input
-
+from modules.simulation.semestr2_input import Semestr2Input
+# from modules.simulation.iteration_input import IterationInput
 
 class Simulator(threading.Thread):
     """Simulator - класс-поток для управления симуляциями программ.
     каждый запрос расчетов - добавление задачи Iteration в очередь выполнения"""
 # =========== control
-    def __init__(self):
+    def __init__(self, vmmng:VMManager):
         super().__init__()
-
-        # список портов 5900-6000
-        self._ports = queue.LifoQueue()
-        for p in range(6000, 5899, -1):
-            self._ports.put(p)
-
-        # лок на файлы дисков
-        self._sources_lock = threading.Lock()
+        self.vm_manager = vmmng
+        self.default_img_conf: VMConfig
 
         # трекер итераций
         self._iterations_lock = threading.Lock()
@@ -30,6 +25,7 @@ class Simulator(threading.Thread):
 
         # экзекутор
         self._iter_executor = concurrent.futures.ThreadPoolExecutor(max_workers=10)
+
 
     def stop(self):
         """останавливает выполнение потока класса"""
@@ -46,19 +42,16 @@ class Simulator(threading.Thread):
 
     def _handle_on_done(self, iteration:Iteration):
         """callback for finished iterations"""
-
-        if iteration.vnc_port:
-            self._ports.put(iteration.vnc_port)
+        #  later.
+        return iteration
 
     def _handle_task(self, iteration: Iteration):
         """task handler"""
 
-        port = self._ports.get()
-        future = self._iter_executor.submit(iteration.run, port, self._handle_on_done)
-        iteration._future = future
+        iteration.execute(self._iter_executor, self._handle_on_done)
 
 # ============ interaction
-    def create_task(self, arguments: dict) -> Iteration:
+    def submit_iteration(self, arguments: dict) -> Iteration:
         """puts a job into simulator queue"""
 
         # cast input type
@@ -67,29 +60,26 @@ class Simulator(threading.Thread):
         else:
             return None
 
-        # try and return same if exists
         with self._iterations_lock:
             try:
+                # try and return same if exists
                 test_id = Iteration.generate_id(inp)
                 return self._iterations[test_id]
             except KeyError:
                 # or create and save iteration
-                iteration = Iteration(inp, arguments['selected'])
+                iteration = Iteration(inp, self.vm_manager)
                 self._iterations[iteration.id] = iteration
 
-        # config iteration
-        iteration._sources_lock = self._sources_lock
-        
         print("Created iteration ", iteration.id, iteration)
         self._handle_task(iteration)
 
         return iteration
-    
-    def fetch_iteration(self, id:str) -> Iteration | None:
-        """retrives an interation from tracker"""
+
+    def fetch_iteration(self, _id:str) -> Iteration | None:
+        """retrives an iteration from tracker"""
+
         with self._iterations_lock:
             try:
-                return self._iterations[id]
+                return self._iterations[_id]
             except KeyError:
                 return None
-

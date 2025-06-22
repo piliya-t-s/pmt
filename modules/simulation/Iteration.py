@@ -3,28 +3,52 @@ import hashlib
 import threading
 import time
 import concurrent.futures
-from modules.vm.sem2_vm import Sem2VM
+from pathlib import Path
+from typing import Callable
+from modules.vm.vm_manager import VMManager
 from modules.eval_graph.eval_graph import get_error_mask, ppm_to_png, is_mostly_black
-from modules.vm.iteration_input import IterationInput
-from modules.vm.semestr2_input import Semestr2Input
+from modules.simulation.iteration_input import IterationInput
+from modules.simulation.semestr2_input import Semestr2Input
+
+def hover_to_modelirovanie(vm):
+    """наводит мышку на кнопку Моделирование"""
+    vm.move_mouse_rel(-1000, -1000)
+    time.sleep(0.02)
+    vm.move_mouse_rel(50, 0)
+    time.sleep(0.02)
+
+def start_computing(vm):
+    """запускает симуляцию в программе"""
+
+    time.sleep(0.025)
+    hover_to_modelirovanie(vm)
+    time.sleep(0.025)
+    vm.l_click()
+    time.sleep(0.025)
+    vm.move_mouse_rel(0, 36)
+    time.sleep(0.025)
+    vm.l_click()
+    time.sleep(0.025)
+    vm.send_key(['kp_enter'])
+    time.sleep(0.025)
 
 
 class Iteration:
     """класс, обозначающий одну итерацию работы программы:
     1 набор входных данных -> 1 результат"""
 
-    def __init__(self, inp:IterationInput, target: None | dict):
-        self.target = target
+    def __init__(self, inp:IterationInput, mng:VMManager):
         self._future: concurrent.futures.Future = None
         self.vnc_port: str = None
+        self._done_callback: Callable
         self._sources_lock: threading.Lock
         self.input = inp
+        self._mng = mng
 
         # задаю айди по входным даным
         self.id = self.generate_id(self.input)
 
         self.res_path = "scrdumps/" + self.id + "check"
-
 
     @staticmethod
     def generate_id(inp:IterationInput) -> str:
@@ -32,13 +56,14 @@ class Iteration:
         json_str = json.dumps(inp.as_dict(), sort_keys=True)
         return hashlib.md5(json_str.encode()).hexdigest()[:4]
 
+    # ======= query state
     def get_result(self) -> tuple[float, str] | Exception:
         """returns the result of iteration or an Excepton"""
 
         if self._future.done():
             try:
                 return self._future.result()
-            except Exception as e:
+            except Exception as e: # pylint: disable=broad-exception-caught
                 return e
         else:
             return None
@@ -56,83 +81,105 @@ class Iteration:
         else:
             return "in queue"
 
-    def run(self, port, on_done) -> tuple[float, str]:
+    # ========== execute
+    def execute(self, executor:concurrent.futures.Executor,
+                on_done:Callable[[],'Iteration']) -> None:
+        """sumbits Iteration to Executor"""
+
+        self._future = executor.submit(self._run)
+        self._done_callback = on_done
+
+    def _run(self) -> tuple[float, str]:
         """starts an iteration
         returns either (float, result path)"""
-        
-        if on_done is None:
-            print("no callback specified")
 
         if not isinstance(self.input, Semestr2Input):
             print("only sem2 supported now, given", type(self.input))
             return None
 
-        self.vnc_port = port
-
-        # ==== config vm
         print(f"[{threading.get_ident()}] starting iteration")
 
-        # json_str = json.dumps(self.input, sort_keys=True)
-        # vm_id = hashlib.md5(json_str.encode()).hexdigest()[:4]
+        # create ISO
+        tmp = Path('/tmp') / "iters"/ self.id
+        tmp.mkdir(parents=True, exist_ok=True)
 
-        vm = Sem2VM(self.id)
+        inp = tmp / "DEFAULT.TLD"
+        with open(str(inp), "wb") as f:
+            f.write(self.input.as_bytes())
+
+        ini = tmp / "TL.INI"
+        with open(str(ini), 'w', encoding='utf-8') as f:
+            f.write("[Configuration]\n")
+            f.write("Last name=D:\\DEFAULT.TLD")
+
+        sources = Path('/tyagunov_sources/tl')
+        iso = tmp / "inp.ISO"
+
+        self._mng.create_iso([sources, inp, ini], iso)
+        print(f"[{threading.get_ident()}] created ISO input {iso}")
+
+        # ==== config vm
+        # default vm
+        conf = self._mng.default_config()
+        conf.enable_vnc()
+        # mount iso + start running
+        conf.add_cd(str(iso))
+        vm = self._mng.get_vm(conf)
+
         print(f"[{threading.get_ident()}] initialized VM {vm.id}")
 
-        disk_path = "/tmp/" + vm.id + "disk"
-        prog_path = "/tmp/" + vm.id + "prog"
-        vm.create_overlay("/drives/msdos_clean.qcow2", disk_path, self._sources_lock)
-        vm.create_overlay("/drives/tyag.qcow2", prog_path, self._sources_lock)
-
-        # ==== run vm
-        vm.boot(disk_path, prog_path, vmstate="exec:cat /drives/sem2_vm", port=self.vnc_port)
+        # обновляем сд
         time.sleep(0.5)
-        vm.fill(self.input)
+        vm.send_key('cd')
+        vm.send_key(['tab'])
+        vm.send_key(['kp_enter'])
 
-        time.sleep(0.1)
+        # открываем тягунова
+        time.sleep(0.5)
+        vm.send_key('2sem')
+        vm.send_key(['tab'])
+        vm.send_key(['kp_enter'])
+
         # сохраняемся
+        time.sleep(2)
         vm.make_save("last_iteration")
-        time.sleep(0.25)
+        time.sleep(1)
 
-        # ==== start
-        vm.start_computing()
-        print(f"[{threading.get_ident()}] with {vm.id} started computation")
+        # запускаем расчет в тягунове
+        start_computing(vm)
+        print(f"[{threading.get_ident()}] Iteration {self.id} with VM {vm.id} started computation")
 
         # проверяем прошел ли экран загрузки
-        vm.screendump("check")
+        vm.screendump(self.res_path)
         time.sleep(0.05)
 
-        print(f"[{threading.get_ident()}] with {vm.id} check in {self.res_path}")
+        print(f"[{threading.get_ident()}]: Iteration {self.id} check in {self.res_path}")
 
         counter = 0
         timeout = 15
         while not is_mostly_black(self.res_path):
-            print(f"[{threading.get_ident()}] with {vm.id} \
+            print(f"[{threading.get_ident()}] Iteration {self.id} with {vm.id} \
                   computation timeout: {counter}/{timeout} s")
             if counter < timeout:
                 counter += 1
             else:
                 vm.stop()
-                return (0, "timeout error")
+                return (-1, "timeout error")
                 # raise Exception("симуляция занимает слишком много времени")
 
             time.sleep(0.05)
             vm.move_mouse_rel(-500, -500)
             time.sleep(0.05)
-            vm.screendump("check")
-            time.sleep(1)
-
-        time.sleep(0.25)
-        vm.screendump("result")
+            vm.screendump(self.res_path)
+            time.sleep(0.85)
 
         vm.stop()
 
 
-        # считаем отклонение
+        # # считаем ошибку
         res = get_error_mask(self.res_path)
 
-        # сохраняем скриншот
+        # # сохраняем скриншот
         ppm_to_png(self.res_path, self.res_path + ".png")
 
-        self.vnc_port = None
-        on_done(self)
         return res, self.res_path + ".png"

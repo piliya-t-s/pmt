@@ -7,23 +7,27 @@ docker run -it --rm -v %cd%\scrdumps:/scrdumps --name pmt -p 127.0.0.1:3000:3000
 ## server-side socket API
 ```
 client -> server
+client <- server
 
 request:
 { "execute": str, "arguments" : obj }
 
 response:
 { "status": str, "return": obj }
+
+event:
+{ "event": str, "return": obj }
 ```
 
 #### commands:
-create_task
+submit_iteration
 запрашивает запуск программы с 
 фиксированными параметрами ("selected": None) //сейчас поддерживается только None
 или перебор ("selected": [str])
 ```
 ->
     {
-        "execute": "create_task", 
+        "execute": "submit_iteration", 
         "arguments" : {
             "type": "1", "2", "3" // семестр
             "input": IterationInput,
@@ -96,6 +100,17 @@ fetch_iteration
             "result": "error"
         }
     }
+```
+
+### events
+iteration_update
+iteration status update
+```
+<-
+    {   
+        "event": "iteration_update",
+        "return": fetch_iteration // corresponding fetch_iteration result
+    } 
 ```
 
 ## Simulator class
@@ -202,7 +217,7 @@ IterationInput():
 
 
 Semestr2Input(IterationInput):
-    def _parse_data(self, inp:dict) -> list:
+    def _parse_dict_to_list(self, inp:dict) -> list:
         """парс данных конкретно по второму семестру
         data - dict по Semestr2Input"""
 
