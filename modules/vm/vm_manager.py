@@ -92,10 +92,11 @@ class VMManager():
 
         with self._sources_lock:
             subprocess.run([
-                "qemu-img", "create", "-f", "qcow2",
-                "-b", source,
-                "-F", "qcow2", dest
-            ], check=True)
+                    "qemu-img", "create", "-f", "qcow2",
+                    "-b", source,
+                    "-F", "qcow2", dest
+                ], check=True,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         return dest
 
@@ -103,8 +104,9 @@ class VMManager():
         """plain file copy"""
         with self._sources_lock:
             subprocess.run([
-                "cp",  source, dest
-            ], check=True)
+                    "cp",  source, dest
+                ], check=True,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         return dest
 
@@ -114,7 +116,8 @@ class VMManager():
             sources = [sources]
 
         with self._sources_lock:
-            subprocess.run(["mkisofs", "-o", dest, "-iso-level", "1"] + sources, check=True)
+            subprocess.run(["mkisofs", "-o", dest, "-iso-level", "1"] + sources, check=True, 
+                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
     def clear_resources(self, vm:DosVM):
         """clears resources referenced in a VM. net yet implemented"""
