@@ -37,27 +37,32 @@ def submit_iteration(arguments:dict):
         return  {
             "return": {
                 "id": iteration.id,
+                "error": None
             },
             "status": "accepted"
         }
     except Exception as e: # pylint: disable=broad-exception-caught
         return  {
             "return": {
-                "details": format_exception(e)
+                "id": None,
+                "error": format_exception(e)
             },
             "status": "error"
         }
 
 @handler("fetch_iteration")
 def fetch_iteration(arguments:dict):
-    req_id = arguments['id'] 
+    req_id = arguments['id']
     i = sim.fetch_iteration(req_id)
 
     if i is None:
         return {   
             "status": "error",
             "return": {
-                "details": "no iteration with such id"
+                "id": None,
+                "input": None,
+                "output": "No iteration with such id",
+                "result": None
             }
         }
 

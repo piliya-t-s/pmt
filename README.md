@@ -38,7 +38,8 @@ submit_iteration
 <-
     {
         "return": {
-            "id": str,
+            "id": str | None,
+            "error": None | str
         },
         "status": "accepted" | "error"
     }

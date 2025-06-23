@@ -5,7 +5,7 @@ from modules.vm.vm_manager import VMManager
 from modules.vm.vmconfig import VMConfig
 from modules.simulation.iteration import Iteration
 from modules.simulation.semestr2_input import Semestr2Input
-# from modules.simulation.iteration_input import IterationInput
+from modules.simulation.iteration_input import IterationInput
 
 logger = logging.getLogger(__name__)
 
@@ -56,15 +56,25 @@ class Simulator(threading.Thread):
         iteration.execute(self._iter_executor, self._handle_on_done)
 
 # ============ interaction
-    def submit_iteration(self, arguments: dict) -> Iteration:
-        """puts a job into simulator queue"""
-
+    def _parse_input(self, arguments:dict) -> IterationInput:
+        # arguments: {type:..., data:Input}
         # cast input type
         if arguments['type'] == "2":
             inp = Semestr2Input(arguments["data"])
         else:
             logger.debug("Received not type==2 input")
             return None
+
+        return inp
+
+    def input_to_savefile(self, inp:dict, path:str):
+        """creates a file on `path` that is the save file
+        for corresponding program input"""
+
+    def submit_iteration(self, arguments: dict) -> Iteration:
+        """puts a job into simulator queue"""
+
+        inp = self._parse_input(arguments)
 
         with self._iterations_lock:
             try:
