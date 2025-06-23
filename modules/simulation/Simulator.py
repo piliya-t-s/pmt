@@ -1,10 +1,13 @@
 import threading
+import logging
 import concurrent.futures
 from modules.vm.vm_manager import VMManager
 from modules.vm.vmconfig import VMConfig
 from modules.simulation.iteration import Iteration
 from modules.simulation.semestr2_input import Semestr2Input
 # from modules.simulation.iteration_input import IterationInput
+
+logger = logging.getLogger(__name__)
 
 class Simulator(threading.Thread):
     """Simulator - класс-поток для управления симуляциями программ.
@@ -26,10 +29,12 @@ class Simulator(threading.Thread):
         # экзекутор
         self._iter_executor = concurrent.futures.ThreadPoolExecutor(max_workers=10)
 
+        logger.info("Started Simulator thread")
+
 
     def stop(self):
         """останавливает выполнение потока класса"""
-
+        logger.info("Stopping the Simulator thread")
         self._iter_executor.shutdown(cancel_futures=True)
         self._stop.set()
 
@@ -58,19 +63,22 @@ class Simulator(threading.Thread):
         if arguments['type'] == "2":
             inp = Semestr2Input(arguments["data"])
         else:
+            logger.debug("Received not type==2 input")
             return None
 
         with self._iterations_lock:
             try:
                 # try and return same if exists
                 test_id = Iteration.generate_id(inp)
-                return self._iterations[test_id]
+                res = self._iterations[test_id]
+                logger.debug("Returned an existing iteration on submit %s", test_id)
+                return res
             except KeyError:
                 # or create and save iteration
                 iteration = Iteration(inp, self.vm_manager)
+                logger.debug("Created iteration %s", iteration.id)
                 self._iterations[iteration.id] = iteration
 
-        print("Created iteration ", iteration.id, iteration)
         self._handle_task(iteration)
 
         return iteration

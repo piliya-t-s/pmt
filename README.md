@@ -216,36 +216,9 @@ IterationInput():
     as_dict(self): dict
 
 
-Semestr2Input(IterationInput):
-    def _parse_dict_to_list(self, inp:dict) -> list:
-        """парс данных конкретно по второму семестру
-        data - dict по Semestr2Input"""
+Semestr2Input(IterationInput)
 
-        res = []
-        
-        for l in labels:
-            try:
-                res.append(float(input[l]))
-                
-            except ValueError:
-                if input[l] == "Прямая":
-                    res.append(0)
-                elif input[l] == "Окружность":
-                    res.append(1)
-                else:
-                    res.append(0)
+Iteration()
 
-        return res
-
-Iteration(self, input:IterationInput, target: None | dict, on_done=None)
-
-    generate_id(inp:IterationInput) -> str:
-        
-    get_result(): self._future.result() | None
-    
-    get_status(self): "done" | "running" | "in queue"
-
-    run(port): None //runs callback
-       
 
 ```

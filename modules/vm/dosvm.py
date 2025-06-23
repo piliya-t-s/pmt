@@ -3,9 +3,12 @@ import subprocess
 import os
 import socket
 import copy
+import logging
+from pathlib import Path
 from typing import Callable
 from modules.vm.vmconfig import VMConfig
-from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 class DosVM:
     """общий класс виртуальной машины.
@@ -81,8 +84,8 @@ class DosVM:
 
         # start
         try:
-            print(self.id + " booting with " + str(cmd))
-            self._process = subprocess.Popen(cmd) # pylint: disable=consider-using-with
+            logger.debug("VM %s booting with %s", self.id, str(cmd))
+            self._process = subprocess.Popen(cmd, stdout=subprocess.DEVNULL) # pylint: disable=consider-using-with
 
             # wait to catch if it breaks
             time.sleep(0.2)
@@ -91,8 +94,7 @@ class DosVM:
                 self.stop()
                 raise OSError(f"""QEMU probably exited with an error, code: {code}""")
         except (OSError, ValueError, subprocess.SubprocessError) as e:
-            print(f'Error starting a VM {self.id}, message: {e}')
-
+            logger.error('Error booting a VM %s: %s', self.id, str(e), exc_info=True)
             return None
 
         time.sleep(0.15)
@@ -111,7 +113,7 @@ class DosVM:
             if callable(self.on_stop):
                 self.on_stop(self)
         except Exception as e: # pylint: disable=broad-exception-caught
-            print("error executing a callback: ", str(e))
+            logger.warning("error executing a callback: %s", str(e), exc_info=True)
 
         # можно добавить свой эксепшн
 
@@ -151,7 +153,6 @@ class DosVM:
 
         msg = '{"execute": "send-key", "arguments": {"keys": [' + keylist[:-1] + ']}}'
 
-        # print(msg)
         self._socket.sendall(msg.encode())
         # output = self._socket.recv(4096)
         # time.sleep(0.02)
@@ -237,7 +238,7 @@ class DosVM:
         self._socket.sendall(msg.encode())
 
     def mount_cd_rom(self, path:str):
-        # untested
+        """mounts image (iso) on `path` under the id=filename"""
         name = Path(path).name
         msg = '{ \
                 "execute": "blockdev-change-medium", \
@@ -248,7 +249,7 @@ class DosVM:
                 } \
                 }'
         self._socket.sendall(msg.encode())
-        print(self._read_socket())
+
 
     def eject_floppy(self):
         "ejects floppy0 drive"

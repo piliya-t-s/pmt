@@ -6,9 +6,12 @@ import os
 import traceback
 import hashlib
 import time
+import logging
 from pathlib import Path
 from modules.vm.dosvm import DosVM
 from modules.vm.vmconfig import VMConfig
+
+logger = logging.getLogger(__name__)
 
 # на данный момент цель - следующее разделение обязанностей:
 # вся имплементация, т.е. работа с qemu (именно с командой запуска), в классе ВМ
@@ -42,7 +45,7 @@ class VMManager():
         self._sources_lock = threading.Lock()
 
         self._prepare_templates()
-        print("configged default vm")
+        logger.info("Configured default vm")
 
     def default_config(self) -> VMConfig:
         """defines and returns a default config"""
@@ -53,16 +56,20 @@ class VMManager():
         # define empty vm
         conf = VMConfig(str(self.DEFAULT_BOOT_IMAGE))
         conf.enable_vnc()
+
         # init vm
         vm = self.get_vm(conf)
+
         # let it init
         time.sleep(0.5)
         vm.send_key(["kp_enter"])
         time.sleep(10)
+
         # save dump
         default_img_dump = self.SOURCES_PATH / "default.dump"
         default_img_dump.parent.mkdir(exist_ok=True)
-        print("saving default vm state")
+
+        logger.debug("Saving default vm state")
         vm.save_to_file(str(default_img_dump))
 
         vm.stop()
@@ -110,9 +117,10 @@ class VMManager():
             subprocess.run(["mkisofs", "-o", dest, "-iso-level", "1"] + sources, check=True)
 
     def clear_resources(self, vm:DosVM):
+        """clears resources referenced in a VM. net yet implemented"""
         # TODO.
         # function to clean up after vm work
-        pass
+        return vm
 
     def copy_resources(self, config:VMConfig, folder:str) -> VMConfig:
         """подготавливает файлы, нужные для запуска ВМ:
@@ -161,7 +169,11 @@ class VMManager():
 
         adapted_config = self.copy_resources(config, vm_folder)
 
-        vm = DosVM(adapted_config, vm_id)
+        try:
+            vm = DosVM(adapted_config, vm_id)
+        except OSError as e:
+            logger.error("Error creating a VM %s", str(e), exc_info=True)
+            return None
 
         # instance parameters
         if config.vnc:

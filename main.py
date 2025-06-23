@@ -1,9 +1,13 @@
 import json
+import logging
 import asyncio
 import traceback
 import websockets
+
 from modules.simulation.simulator import Simulator
 from modules.vm.vm_manager import VMManager
+
+logger = logging.getLogger(__name__)
 
 def format_exception(e: Exception):
     """adds traceback to error message"""
@@ -108,10 +112,14 @@ async def socket_ware(websocket):
 
 async def main():
     async with websockets.serve(socket_ware, "0.0.0.0", 3001):
-        print("WebSocket server started at ws://0.0.0.0:3001")
+        logger.info("WebSocket server started at ws://0.0.0.0:3001")
         await asyncio.Future()  # run forever
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    )
     sim.start()
     asyncio.run(main())
 

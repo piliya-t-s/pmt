@@ -3,12 +3,15 @@ import hashlib
 import threading
 import time
 import concurrent.futures
+import logging
 from pathlib import Path
 from typing import Callable
 from modules.vm.vm_manager import VMManager
 from modules.eval_graph.eval_graph import get_error_mask, ppm_to_png, is_mostly_black
 from modules.simulation.iteration_input import IterationInput
 from modules.simulation.semestr2_input import Semestr2Input
+
+logger = logging.getLogger(__name__)
 
 def hover_to_modelirovanie(vm):
     """наводит мышку на кнопку Моделирование"""
@@ -94,10 +97,10 @@ class Iteration:
         returns either (float, result path)"""
 
         if not isinstance(self.input, Semestr2Input):
-            print("only sem2 supported now, given", type(self.input))
+            logger.warning("only sem2 supported now, given %s", str(type(self.input)))
             return None
 
-        print(f"[{threading.get_ident()}] starting iteration")
+        logger.info("Iteration %s started executing", self.id)
 
         # create ISO
         tmp = Path('/tmp') / "iters"/ self.id
@@ -116,7 +119,7 @@ class Iteration:
         iso = tmp / "inp.ISO"
 
         self._mng.create_iso([sources, inp, ini], iso)
-        print(f"[{threading.get_ident()}] created ISO input {iso}")
+        logger.debug("Iteration %s created ISO input %s", self.id, str(iso))
 
         # ==== config vm
         # default vm
@@ -126,7 +129,7 @@ class Iteration:
         conf.add_cd(str(iso))
         vm = self._mng.get_vm(conf)
 
-        print(f"[{threading.get_ident()}] initialized VM {vm.id}")
+        logger.debug("Iteration %s initialized VM %s", self.id, vm.id)
 
         # обновляем сд
         time.sleep(0.5)
@@ -147,23 +150,24 @@ class Iteration:
 
         # запускаем расчет в тягунове
         start_computing(vm)
-        print(f"[{threading.get_ident()}] Iteration {self.id} with VM {vm.id} started computation")
+        logger.info("Iteration %s with VM %s started computation", self.id, vm.id)
 
         # проверяем прошел ли экран загрузки
         vm.screendump(self.res_path)
         time.sleep(0.05)
 
-        print(f"[{threading.get_ident()}]: Iteration {self.id} check in {self.res_path}")
+        logger.debug("Iteration %s check in %s", self.id, self.res_path)
 
         counter = 0
         timeout = 15
         while not is_mostly_black(self.res_path):
-            print(f"[{threading.get_ident()}] Iteration {self.id} with {vm.id} \
-                  computation timeout: {counter}/{timeout} s")
+            logger.debug("Iteration %s with %s \
+                  computation time: %i/%i s", self.id, vm.id, counter, timeout)
             if counter < timeout:
                 counter += 1
             else:
                 vm.stop()
+                logger.error("Iteration %s timeout error", self.id)
                 return (-1, "timeout error")
                 # raise Exception("симуляция занимает слишком много времени")
 
@@ -179,6 +183,7 @@ class Iteration:
         # # считаем ошибку
         res = get_error_mask(self.res_path)
 
+        logger.debug("Iteration %s got result %f", self.id, res)
         # # сохраняем скриншот
         ppm_to_png(self.res_path, self.res_path + ".png")
 
