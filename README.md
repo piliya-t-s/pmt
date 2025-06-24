@@ -1,7 +1,7 @@
 ## запуск
 ```
 docker build -t pmt .
-docker run -it --rm -v %cd%\scrdumps:/scrdumps --name pmt -p 127.0.0.1:3000:3000 -p 127.0.0.1:5900:5900 -p 127.0.0.1:3001:3001 -p 127.0.0.1:80:80 pmt 
+docker run -it --rm -v %cd%\shared:/shared --name pmt -p 127.0.0.1:3000:3000 -p 127.0.0.1:5900:5900 -p 127.0.0.1:3001:3001 -p 127.0.0.1:80:80 pmt 
 ```
 
 ## server-side socket API
@@ -98,13 +98,12 @@ fetch_iteration
     }
 ```
 import_input
-parse input as a json
+parse input file as IterationInput
 ```
 ->
     {
         "execute": "import_input", 
         "arguments" : {
-            "data": IterationInput,
             "path": str
         }
     }
@@ -113,8 +112,7 @@ parse input as a json
     {   
         "status": "done" | "error,
         "result": {
-            "data": IterationInput | None,
-            "path": str | None
+            "data": IterationInput | None
         }
     }
 ```
@@ -256,7 +254,7 @@ sem2inp = {
     "Ки": float,
     "Кис": float,
     "Ry": float,
-    "T"f": float,
+    "Tf": float,
     "Кд": float,
     "Радиус": float,
     "Скорость": float,
