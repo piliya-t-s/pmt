@@ -33,6 +33,8 @@ labels = t1_labels + t2_labels + t3_labels
 class Semestr2Input(IterationInput):
     """2 semester implementation of IterationInput"""
     def __init__(self, inp:dict):
+        
+
         # надо привести значения к стандартному виду
         if inp["Тип траектории"] == "Прямая":
             inp["Тип траектории"] = 0

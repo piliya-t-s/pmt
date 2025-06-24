@@ -4,7 +4,7 @@ import math
 
 def ppm_to_png(src_path, res_path):
     image = cv2.imread(src_path)
-    cv2.imwrite(res_path, image)
+    return cv2.imwrite(res_path, image)
 
 def get_shape_mask(img, color):
     '''возвращает картинку - маску фигуры цвета color (бгр)'''

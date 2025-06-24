@@ -60,19 +60,8 @@ class Iteration:
         return hashlib.md5(json_str.encode()).hexdigest()[:4]
 
     # ======= query state
-    def get_result(self) -> tuple[float, str] | Exception:
-        """returns the result of iteration or an Excepton"""
-
-        if self._future.done():
-            try:
-                return self._future.result()
-            except Exception as e: # pylint: disable=broad-exception-caught
-                return e
-        else:
-            return None
-
-    def get_status(self):
-        """return string based on current state of an iteration: 
+    def get_status(self) -> str:
+        """return a name for current state of an iteration: 
         done | running | in queue | error"""
 
         if self._future.exception():
@@ -84,7 +73,39 @@ class Iteration:
         else:
             return "in queue"
 
+    def get_result(self) -> tuple[float, str] | Exception:
+        """returns 
+        result of iteration if executed correctly.
+        Exception, if there were any,
+        None, if the Iteration has not finished yet."""
+
+        if self.get_status() == "done":
+            try:
+                return self._future.result()
+            except Exception as e: # pylint: disable=broad-exception-caught
+                return e
+        else:
+            return None
     # ========== execute
+
+    def save_result_screen(self, dest:str) -> str|None:
+        """save result image to `dest` as a png"""
+
+        if self.get_status() != "done":
+            return None
+
+        dest_path = Path(dest)
+        if dest_path.is_dir():
+            dest_path = dest_path / (self.id + ".png")
+
+        # сохраняем скриншот
+        write_success = ppm_to_png(self.res_path, dest_path)
+        if not write_success:
+            logger.error("Error exporting a screenshot: %s", dest_path)
+            return None
+
+        return str(dest_path)
+
     def execute(self, executor:concurrent.futures.Executor,
                 on_done:Callable[[],'Iteration']) -> None:
         """sumbits Iteration to Executor"""
@@ -168,8 +189,10 @@ class Iteration:
             else:
                 vm.stop()
                 logger.error("Iteration %s timeout error", self.id)
-                return (-1, "timeout error")
-                # raise Exception("симуляция занимает слишком много времени")
+                # return (-1, "timeout error")
+                # не уверен но так легче ловить ошибку
+                # все таки если таймаут то итерация не получилась
+                raise Exception("Simulation timeout")
 
             time.sleep(0.05)
             vm.move_mouse_rel(-500, -500)
@@ -182,9 +205,6 @@ class Iteration:
 
         # # считаем ошибку
         res = get_error_mask(self.res_path)
-
         logger.debug("Iteration %s got result %f", self.id, res)
-        # # сохраняем скриншот
-        ppm_to_png(self.res_path, self.res_path + ".png")
 
-        return res, self.res_path + ".png"
+        return res, self.res_path

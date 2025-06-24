@@ -30,12 +30,20 @@ def handler(action):
         return func
     return wrapper
 
+# {
+#     "execute": "submit_iteration", 
+#     "arguments" : {
+#         "type": "1", "2", "3" // семестр
+#         "input": IterationInput,
+#         "selected": None | {str: [float]} //str - ключи data : float - значения для подстановки
+#     }
+# }s
 @handler("submit_iteration")
 def submit_iteration(arguments:dict):
     try:
         iteration = sim.submit_iteration(arguments)
         return  {
-            "return": {
+            "result": {
                 "id": iteration.id,
                 "error": None
             },
@@ -43,57 +51,137 @@ def submit_iteration(arguments:dict):
         }
     except Exception as e: # pylint: disable=broad-exception-caught
         return  {
-            "return": {
+            "result": {
                 "id": None,
                 "error": format_exception(e)
             },
             "status": "error"
         }
 
+# {
+#     "execute": "fetch_iteration",
+#     "arguments" : {
+#         "id": str,
+#     }
+# }
 @handler("fetch_iteration")
 def fetch_iteration(arguments:dict):
-    req_id = arguments['id']
-    i = sim.fetch_iteration(req_id)
 
-    if i is None:
-        return {   
-            "status": "error",
-            "return": {
-                "id": None,
-                "input": None,
-                "output": "No iteration with such id",
-                "result": None
-            }
-        }
-
-    status = i.get_status()
-
-    if status == "done":
-        result = i.get_result()
-        output = i.res_path
-    elif status == "running":
-        result = None
-        output = i.vnc_port
-    elif status == "error":
-        result = "error"
-        output = format_exception(i.get_result())
-    else: # in queue
-        result = None
-        output = None
-
-    return {
-        "status": status,
-        "return": {
-            "id": req_id,
-            "input": i.input.as_dict(),
-            "output": output, 
-            "result": result
+    response = {
+        "status": None,
+        "result": {
+            "id": None,
+            "input": None,
+            "output": None
         }
     }
 
+    req_id = arguments['id']
+    i = sim.fetch_iteration(req_id)
+
+    # means there were an error fetching
+    if i is None:
+        response["status"] = "error"
+        response["result"]["output"] = "No iteration with such id"
+        return response
+    else:
+        response["result"]["id"] = i.id
+        response["result"]["input"] = i.input.as_dict()
+
+    status = i.get_status()
+    response["status"] = status
+
+    if status == "done":
+        response["result"]["output"] = i.get_result()
+        return response
+
+    if status == "running":
+        response["result"]["output"] = i.vnc_port
+        return response
+
+    if status == "in queue":
+        return response
+
+    if status == "error":
+        # means there was an error while running iteration
+        response["status"] = "error"
+        response["result"]["output"] = i.get_result()
+        return response
+    else:
+        # falling here means some very strange conditions and error
+        response["status"] = "error"
+        response["result"]["output"] = "Unknown error while fetching"
+
+    return response
+
+
+# {
+#     "execute": "export_input",
+#     "arguments" : {
+#         "data": IterationInput,
+#         "path": str
+#     }
+# }
+@handler("export_input")
+def export_input(arguments:dict):
+    response = {
+        "status": None,
+        "result": {
+            "data": None,
+            "path": None
+        }
+    }
+
+    res_path = sim.export_input(arguments['data'], arguments['path'])
+
+    if res_path is None:
+        response["status"] = "error"
+        return response
+
+    response["status"] = "done"
+    response["result"]["data"] = arguments["data"]
+    response["result"]["path"] = res_path
+    return response
+
+
+# {
+#     "execute": "export_result",
+#     "arguments" : {
+#         "id": str,
+#         "path": str
+#     }
+# }
+@handler("export_result")
+def export_result(arguments:dict):
+    response = {
+        "status": None,
+        "result": {
+            "id": None,
+            "path": None
+        }
+    }
+
+    iteration = sim.fetch_iteration(arguments['id'])
+
+    if iteration is None:
+        response["status"] = "error"
+        return response
+    else:
+        response["result"]["id"] = iteration.id
+
+    res_path = iteration.save_result_screen(arguments['path'])
+
+    if res_path is None:
+        response["status"] = "error"
+        return response
+
+    response["status"] = "done"
+    response["result"]["path"] = res_path
+    return response
+
 @handler("echo")
 def handle_echo(arguments:dict):
-    return {"return": arguments}
+    return {"result": arguments}
 
 
 # ----- Request processor -----
@@ -108,6 +196,7 @@ async def socket_ware(websocket):
 
         try:
             res = handlers[action](req['arguments'])
+            res["command"] = action
         except KeyError:
             res = {"error": f"unknown_action '{action}'"}
         except Exception as e: # pylint: disable=broad-exception-caught
@@ -116,8 +205,9 @@ async def socket_ware(websocket):
         await websocket.send(json.dumps(res) + "\n")
 
 async def main():
-    async with websockets.serve(socket_ware, "0.0.0.0", 3001):
-        logger.info("WebSocket server started at ws://0.0.0.0:3001")
+    port = 3001
+    async with websockets.serve(socket_ware, "0.0.0.0", port):
+        logger.info("WebSocket server started at ws://0.0.0.0:%i", port)
         await asyncio.Future()  # run forever
 
 if __name__ == "__main__":

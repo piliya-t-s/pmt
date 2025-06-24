@@ -1,6 +1,7 @@
 import threading
 import logging
 import concurrent.futures
+from pathlib import Path
 from modules.vm.vm_manager import VMManager
 from modules.vm.vmconfig import VMConfig
 from modules.simulation.iteration import Iteration
@@ -62,14 +63,25 @@ class Simulator(threading.Thread):
         if arguments['type'] == "2":
             inp = Semestr2Input(arguments["data"])
         else:
-            logger.debug("Received not type==2 input")
+            logger.debug("Received not sem2 input")
             return None
 
         return inp
 
-    def input_to_savefile(self, inp:dict, path:str):
+    def export_input(self, data:dict, path:str):
         """creates a file on `path` that is the save file
         for corresponding program input"""
+
+        inp = self._parse_input(data)
+        res = inp.as_bytes()
+
+        try:
+            with open(path, "wb") as f:
+                f.write(res)
+            return str(path)
+        except Exception as e:
+            logger.error("Error exporting to file %s", str(e), exc_info=True)
+            return None
 
     def submit_iteration(self, arguments: dict) -> Iteration:
         """puts a job into simulator queue"""

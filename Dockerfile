@@ -22,7 +22,6 @@ COPY tyagunov_sources tyagunov_sources
 COPY drives drives
 COPY main.py .
 COPY modules modules
-COPY web web
 COPY start.sh  start.sh
 EXPOSE 5900
 

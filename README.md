@@ -13,18 +13,16 @@ request:
 { "execute": str, "arguments" : obj }
 
 response:
-{ "status": str, "return": obj }
+{ "command": str, "status": str, "result": obj }
 
 event:
-{ "event": str, "return": obj }
+{ "event": str, "result": response }
 ```
 
 #### commands:
 submit_iteration
 запрашивает запуск программы с 
 фиксированными параметрами ("selected": None) //сейчас поддерживается только None
-или перебор ("selected": [str])
-```
 ->
     {
         "execute": "submit_iteration", 
@@ -37,7 +35,7 @@ submit_iteration
 
 <-
     {
-        "return": {
+        "result": {
             "id": str | None,
             "error": None | str
         },
@@ -59,33 +57,30 @@ fetch_iteration
 <-
     {   
         "status": "in queue",
-        "return": {
+        "result": {
             "id": str,
             "input": IterationInput,
-            "output": None,
-            "result": None
+            "output": None
         }
     }
 
 <-
     {   
         "status": "running",
-        "return": {
+        "result": {
             "id": str,
             "input": IterationInput,
             "output": str, //vnc address: "127.0.0.1:{port}"
-            "result": None
         }
     }
 
 <-
     {   
         "status": "done",
-        "return": {
+        "result": {
             "id": str,
             "input": IterationInput,
-            "output": str, // result screenshot file name: on path /scrdumps/{filename}
-            "result": {
+            "output": { //not sure on format yet
                 "sim_error": float
             }
         }
@@ -94,11 +89,54 @@ fetch_iteration
 <-
     {   
         "status": "error",
-        "return": {
+        "result": {
             "id": str,
             "input": IterationInput,
-            "output": str, //error message 
-            "result": "error"
+            "output": str, //error message
+        }
+    }
+```
+
+export_input
+save input as a program save file
+```
+->
+    {
+        "execute": "export_input", 
+        "arguments" : {
+            "data": IterationInput,
+            "path": str
+        }
+    }
+
+<-
+    {   
+        "status": "done" | "error,
+        "result": {
+            "data": IterationInput | None,
+            "path": str | None
+        }
+    }
+```
+
+export_result
+save Iteration result as .png
+```
+->
+    {
+        "execute": "export_result", 
+        "arguments" : {
+            "id": str,
+            "path": str
+        }
+    }
+
+<-
+    {   
+        "status": "done" | "error",
+        "result": {
+            "id": str | None,
+            "path": str | None
         }
     }
 ```
@@ -110,7 +148,7 @@ iteration status update
 <-
     {   
         "event": "iteration_update",
-        "return": fetch_iteration // corresponding fetch_iteration result
+        "result": fetch_iteration // corresponding fetch_iteration result
     } 
 ```
 
