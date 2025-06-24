@@ -31,7 +31,7 @@ def handler(action):
     return wrapper
 
 # {
-#     "execute": "submit_iteration", 
+#     "execute": "submit_iteration",
 #     "arguments" : {
 #         "type": "1", "2", "3" // семестр
 #         "input": IterationInput,

@@ -23,6 +23,7 @@ event:
 submit_iteration
 запрашивает запуск программы с 
 фиксированными параметрами ("selected": None) //сейчас поддерживается только None
+```
 ->
     {
         "execute": "submit_iteration", 
@@ -96,9 +97,30 @@ fetch_iteration
         }
     }
 ```
+import_input
+parse input as a json
+```
+->
+    {
+        "execute": "import_input", 
+        "arguments" : {
+            "data": IterationInput,
+            "path": str
+        }
+    }
+
+<-
+    {   
+        "status": "done" | "error,
+        "result": {
+            "data": IterationInput | None,
+            "path": str | None
+        }
+    }
+```
 
 export_input
-save input as a program save file
+save json input as a program save file
 ```
 ->
     {
