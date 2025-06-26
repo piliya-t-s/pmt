@@ -220,7 +220,12 @@ class Iteration:
 
 
         # # считаем ошибку
-        res = get_error_mask(self.res_path)
+        if self.input.dict["Тип траектории"] == 1:
+            res = get_error_mask(self.res_path)
+        else:
+            res = -1
+            
         logger.debug("Iteration %s got result %f", self.id, res)
+
 
         return res, self.res_path
