@@ -21,7 +21,8 @@ class DosVM:
 
         self.base_cmd = [ "qemu-system-i386",
         "-qmp", self._socket_path,
-        "-icount", "shift=10,align=off,sleep=off",
+        # "-enable-kvm",
+        "-icount", "shift=8,align=off,sleep=off",
         "-m", "24", 
         "-vga", "std", 
         "-device", "piix3-usb-uhci",

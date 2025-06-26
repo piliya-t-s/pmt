@@ -1,71 +1,100 @@
 import json
 import logging
+import tempfile
 import asyncio
 import traceback
 import websockets
-
+import io
+import os
+import uvicorn
+from fastapi import FastAPI, File, UploadFile, Request
+from pydantic import BaseModel, create_model
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import StreamingResponse, JSONResponse, FileResponse, HTMLResponse
 from modules.simulation.simulator import Simulator
 from modules.vm.vm_manager import VMManager
+from modules.simulation.semestr2_input import Semestr2Input
+from modules.simulation.iteration import Iteration
+
+
+
+mng = VMManager()
+sim = Simulator(mng)
 
 logger = logging.getLogger(__name__)
 
-def format_exception(e: Exception):
-    """adds traceback to error message"""
+Semestr2InputModel = create_model("Semestr2InputModel", **Semestr2Input.TYPES)
 
-    tb = traceback.extract_tb(e.__traceback__)
-    res = []
-    for trace in tb:
-        res.append("error message: " + str(e) + " file " + trace.filename + " line " + str(trace.lineno))
-    return str(res)
+app = FastAPI()
 
-mng = VMManager()
-sim = Simulator(mng) # t for tyagunov
+class ResultModel(BaseModel):
+    status: str
+    result: str | None = None
 
-# ----- Handler registry -----
-handlers = {}
-
-def handler(action):
-    def wrapper(func):
-        handlers[action] = func
-        return func
-    return wrapper
-
-# {
-#     "execute": "submit_iteration",
-#     "arguments" : {
-#         "type": "1", "2", "3" // семестр
-#         "input": IterationInput,
-#         "selected": None | {str: [float]} //str - ключи data : float - значения для подстановки
+# ```
+# ->
+#     {
+#         "execute": "submit_iteration", 
+#         "arguments" : {
+#             "type": "1", "2", "3" // семестр
+#             "input": IterationInput,
+#             "selected": None | {str: [float]} //str - ключи data : float - значения для подстановки
+#         }
 #     }
-# }s
-@handler("submit_iteration")
-def submit_iteration(arguments:dict):
+
+# <-
+#     {
+#         "result": {
+#             "id": str | None,
+#             "error": None | str
+#         },
+#         "status": "accepted" | "error"
+#     }
+# ```
+
+# If needed: detect HTTPS using the `X-Forwarded-Proto` header
+@app.middleware("http")
+async def detect_https(request: Request, call_next):
+    if request.headers.get("x-forwarded-proto") == "https":
+        request.scope["scheme"] = "https"
+    return await call_next(request)
+
+class BaseResponse(BaseModel):
+    status: str
+    result: dict
+
+class SubmitIterationRequest(BaseModel):
+    type: str
+    selected: list[str] | None
+    data: Semestr2InputModel
+
+@app.post("/api/iterations/", response_model=BaseResponse)
+async def submit_iteration(inp:SubmitIterationRequest): # type: ignore
+    logger.info(str(inp.model_dump()))
+    res = {
+        "result": {
+            "id": None,
+            "error": None
+        },
+        "status": None
+    }
+
     try:
-        iteration = sim.submit_iteration(arguments)
-        return  {
-            "result": {
-                "id": iteration.id,
-                "error": None
-            },
-            "status": "accepted"
-        }
-    except Exception as e: # pylint: disable=broad-exception-caught
-        return  {
-            "result": {
-                "id": None,
-                "error": format_exception(e)
-            },
-            "status": "error"
-        }
+        it = sim.submit_iteration(inp.model_dump())
+        res['result']['id'] = it.id
+        res["status"] = "done"
+    except Exception as e:
+        res["status"] = "error"
+        res["result"]['error'] = str(e)
+        return JSONResponse(status_code=500, content=res)
 
-# {
-#     "execute": "fetch_iteration",
-#     "arguments" : {
-#         "id": str,
-#     }
-# }
-@handler("fetch_iteration")
-def fetch_iteration(arguments:dict):
+    logger.info(res)
+
+
+    return JSONResponse(status_code=201, content=res)
+
+@app.get("/api/iterations/{iter_id}")
+async def fetch_iteration(iter_id:str):
 
     response = {
         "status": None,
@@ -76,9 +105,8 @@ def fetch_iteration(arguments:dict):
         }
     }
 
-    req_id = arguments['id']
-    i = sim.fetch_iteration(req_id)
-
+    i = sim.fetch_iteration(iter_id)
+    
     # means there were an error fetching
     if i is None:
         response["status"] = "error"
@@ -86,9 +114,12 @@ def fetch_iteration(arguments:dict):
         return response
     else:
         response["result"]["id"] = i.id
-        response["result"]["input"] = i.input.as_dict()
+        response["result"]["input"] = i.input.dict
 
+    logger.debug("Found iteration %s to fetch", i.id)
     status = i.get_status()
+    logger.debug("Current status of iteration %s is %s", i.id, status)
+
     response["status"] = status
 
     if status == "done":
@@ -114,16 +145,21 @@ def fetch_iteration(arguments:dict):
 
     return response
 
+@app.get("/api/iterations/{iter_id}/result")
+def get_image(iter_id: str):
+    try:
+        i = sim.fetch_iteration(iter_id)
+        res = i.get_result_screen()
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"error":str(e)})
+    # Convert to bytes buffer
+    return StreamingResponse(
+        io.BytesIO(res),
+        media_type="image/png"
+    )
 
-# {
-#     "execute": "export_input",
-#     "arguments" : {
-#         "data": IterationInput,
-#         "path": str
-#     }
-# }
-@handler("export_input")
-def export_input(arguments:dict):
+@app.post("/api/export_input/")
+async def export_input(inp:Semestr2InputModel):
     response = {
         "status": None,
         "result": {
@@ -132,99 +168,85 @@ def export_input(arguments:dict):
         }
     }
 
-    res_path = sim.export_input(arguments['data'], arguments['path'])
-
-    if res_path is None:
+    # get result savefile bytes
+    input = Semestr2Input(inp.model_dump())
+    result_bytes = input.bytes
+    _id = Iteration.generate_id(input)
+    if result_bytes is None:
         response["status"] = "error"
         return response
 
-    response["status"] = "done"
-    response["result"]["data"] = arguments["data"]
-    response["result"]["path"] = res_path
-    return response
+    buffer = io.BytesIO(result_bytes)  # create in-memory bytes buffer
+    buffer.seek(0)
 
+    return StreamingResponse(
+        buffer,
+        media_type="application/octet-stream",  # or specific mime type like "application/pdf"
+        headers={"Content-Disposition": f"attachment; filename={_id}.TLD"},
+    )
 
-# {
-#     "execute": "export_result",
-#     "arguments" : {
-#         "id": str,
-#         "path": str
-#     }
-# }
-@handler("export_result")
-def export_result(arguments:dict):
+@app.post("/api/import_input/")
+async def import_input(file: UploadFile = File(...)):
     response = {
         "status": None,
         "result": {
-            "id": None,
-            "path": None
+            "data": None
         }
     }
 
-    iteration = sim.fetch_iteration(arguments['id'])
+    content = await file.read()
 
-    if iteration is None:
-        response["status"] = "error"
-        return response
-    else:
-        response["result"]["id"] = iteration.id
-
-    res_path = iteration.save_result_screen(arguments['path'])
-
-    if res_path is None:
-        response["status"] = "error"
-        return response
-
+    try:
+        res = Semestr2Input(content).dict
+    except Exception as e:
+        return JSONResponse(status_code=422,
+                            content={"status":"error",
+                                     "result": str(e)})
     response["status"] = "done"
-    response["result"]["path"] = res_path
+    response['result']['data'] = res
     return response
+    # get result savefile bytes
+    # result_bytes = sim.export_input(inp.dict(), None)
 
-@handler("echo")
-def handle_echo(arguments:dict):
-    return {"result": arguments}
+    # if result_bytes is None:
+    #     response["status"] = "error"
+    #     return response
 
+    # buffer = io.BytesIO(result_bytes)  # create in-memory bytes buffer
+    # buffer.seek(0)
 
-# ----- Request processor -----
-async def socket_ware(websocket):
-    async for message in websocket:
+    # return StreamingResponse(
+    #     buffer,
+    #     media_type="application/octet-stream",  # or specific mime type like "application/pdf"
+    #     headers={"Content-Disposition": "attachment; filename=default.TLD"},
+    # )
 
-        try:
-            req = json.loads(message)
-            action = req.get("execute")
-        except json.JSONDecodeError:
-            res = {"error": "invalid_json"}
+STATIC_DIR_PATH = "/dist"
+# Mount static under a helper path (not directly exposed)
+static_app = StaticFiles(directory=STATIC_DIR_PATH, html=True)
+app.mount("/__static", static_app)
 
-        try:
-            res = handlers[action](req['arguments'])
-            res["command"] = action
-        except KeyError:
-            res = {"error": f"unknown_action '{action}'"}
-        except Exception as e: # pylint: disable=broad-exception-caught
-            res = {"error": "handler_failed", "details": format_exception(e)}
+# Middleware to serve static files for anything else except `/api`
+@app.middleware("http")
+async def custom_static_middleware(request: Request, call_next):
+    path = request.url.path
 
-        await websocket.send(json.dumps(res) + "\n")
+    # If starts with /api, just forward to normal handlers
+    if path.startswith("/api"):
+        return await call_next(request)
 
-async def main():
-    port = 3001
-    async with websockets.serve(socket_ware, "0.0.0.0", port):
-        logger.info("WebSocket server started at ws://0.0.0.0:%i", port)
-        await asyncio.Future()  # run forever
+    # Otherwise, try to serve from static
+    static_path = os.path.join(STATIC_DIR_PATH, path.lstrip("/"))
+    if os.path.isfile(static_path):
+        return FileResponse(static_path)
+
+    # Fallback to index.html (for SPAs)
+    return FileResponse("dist/index.html")
 
 if __name__ == "__main__":
     logging.basicConfig(
         level=logging.DEBUG,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        format="%(asctime)s - %(threadName)s (%(thread)d) -  %(name)s - %(levelname)s - %(message)s"
     )
-    sim.start()
-    asyncio.run(main())
 
-
-
-
-# socat - UNIX-CONNECT:/tmp/pmt.sock
-#     {"execute": "run_once", "arguments" : { "data": "Semestr2_data" }}
-#     {"execute": "run_once", "arguments" : { "data": [, , , -0.001, 5, 0.612, 0.31, 0.299, 0.35, 0.5, 0.5, 0.5, 0.5, 5, 5, 5, 5, 0.001, 0.001, 0.001, 0.001, 0.153, 0.153, 0.153, 0.153, 0.078, 0.078, 0.078, 0.078, -0.3, 0.3, -0.3, 0.3, -0.79, -0.79, 0.79, 0.79, 0.35, 0.35, 0.35, 0.35, 0.04, 0.04, 0.04, 0.04, 0.29, 0.29, 0.29, 0.29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9, 0.1, 0.1, 0.1, 36, 0.015, 0.08, 1.1, 30, 0.08, 0.1, 30, 0, 100, 50, 5, 1, 9, 0.75, 0.1, 150] }}
-# a =  '{"data": {"m1": "108.91", "Jnz": "34.281","x1": "0.022","y1": "0.001","m2": "5.578","Jby": "0.795","Jbz": "0.357","h": "0.525","r": "0.350","m3(1)": "0.500","m3(2)": "0.5","m3(3)": "0.5","m3(4)": "0.5",    "m4(1)": "2.562",    "m4(2)": "2.562",    "m4(3)": "2.562",    "m4(4)": "2.562",    "Jmz1": "0.001",    "Jmz2": "0.001",    "Jmz3": "0.001",    "Jmz4": "0.001",    "Jon1": "0.314",    "Jon2": "0.314",    "Jon3": "0.314",    "Jon4": "0.314",    "Joz1": "0.157",    "Joz2": "0.157",    "Joz3": "0.157",    "Joz4": "0.157",    "a1": "-0.032",    "a2": "0.033",    "a3": "-0.033",    "a4": "0.032",    "b1": "0.815",    "b2": "0.815",    "b3": "-0.835",    "b4": "-0.835",    "p1": "0.1",    "p2": "0.1",    "p3": "0.1",    "p4": "0.1",    "c1": "0.04",    "c2": "0.04",    "c3": "0.04",    "c4": "0.04",    "d1": "0.03",    "d2": "0.03",    "d3": "0.03",    "d4": "0.03",    "x3(1)": "0",    "x3(2)": "0",    "x3(3)": "0",    "x3(4)": "0",    "z3(1)": "0",    "z3(2)": "0",    "z3(3)": "0",    "z3(4)": "0",    "z4(1)": "0",    "z4(2)": "0",    "z4(3)": "0",    "z4(4)": "0",    "Gв": "0.9",    "Gм": "0.1",    "Gо": "0.1",    "Gд": "0.1",    "Umax": "36",    "Tg": "0.05",    "n0": "100",    "Кп": "10",    "Кпс": "50",    "Cm": "0.150",    "Cl": "0.08",    "Ки": "0",    "Кис": "5",    "Ry": "1.1",    "Tf": "0.15",    "Кд": "30",    "Радиус": "9",    "Скорость": "0.75",    "Отклонение": "0.1",    "Время": "150",    "Тип траектории": "Окружность"  },  "selected": ["b1"]}'
-
-# args = json.loads(a)
-#     {"execute": "echo", "arguments" : { "data": "Semestr2_data" }}
+    uvicorn.run("main:app", host="0.0.0.0", port=80)

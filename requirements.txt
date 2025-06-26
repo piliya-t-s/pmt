@@ -4,6 +4,8 @@ numpy
 pathlib
 qemu.qmp
 websockets
-vncdotool
+# vncdotool
 fastapi
 uvicorn
+pydantic
+python-multipart

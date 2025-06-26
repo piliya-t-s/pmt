@@ -7,7 +7,7 @@ import logging
 from pathlib import Path
 from typing import Callable
 from modules.vm.vm_manager import VMManager
-from modules.eval_graph.eval_graph import get_error_mask, ppm_to_png, is_mostly_black
+from modules.eval_graph.eval_graph import get_error_mask, ppm_to_png, is_mostly_black, ppm_to_bytes
 from modules.simulation.iteration_input import IterationInput
 from modules.simulation.semestr2_input import Semestr2Input
 
@@ -16,24 +16,24 @@ logger = logging.getLogger(__name__)
 def hover_to_modelirovanie(vm):
     """наводит мышку на кнопку Моделирование"""
     vm.move_mouse_rel(-1000, -1000)
-    time.sleep(0.02)
+    time.sleep(0.1)
     vm.move_mouse_rel(50, 0)
-    time.sleep(0.02)
+    time.sleep(0.12)
 
 def start_computing(vm):
     """запускает симуляцию в программе"""
 
-    time.sleep(0.025)
+    time.sleep(0.1)
     hover_to_modelirovanie(vm)
-    time.sleep(0.025)
+    time.sleep(0.1)
     vm.l_click()
-    time.sleep(0.025)
+    time.sleep(0.1)
     vm.move_mouse_rel(0, 36)
-    time.sleep(0.025)
+    time.sleep(0.1)
     vm.l_click()
-    time.sleep(0.025)
+    time.sleep(0.1)
     vm.send_key(['kp_enter'])
-    time.sleep(0.025)
+    time.sleep(0.1)
 
 
 class Iteration:
@@ -50,23 +50,22 @@ class Iteration:
 
         # задаю айди по входным даным
         self.id = self.generate_id(self.input)
-
-        self.res_path = "scrdumps/" + self.id + "check"
+        Path("shared/scrdumps/").mkdir(parents=True, exist_ok=True)
+        self.res_path = "shared/scrdumps/" + self.id + "check"
 
     @staticmethod
     def generate_id(inp:IterationInput) -> str:
         """defines how iteration gets an id, based on input parameters"""
-        json_str = json.dumps(inp.as_dict(), sort_keys=True)
+        json_str = json.dumps(inp.dict, sort_keys=True)
         return hashlib.md5(json_str.encode()).hexdigest()[:4]
 
     # ======= query state
     def get_status(self) -> str:
         """return a name for current state of an iteration: 
         done | running | in queue | error"""
-
-        if self._future.exception():
-            return "error"
-        elif self._future.done():
+        if self._future.done():
+            if self._future.exception():
+                return "error"
             return "done"
         elif self._future.running():
             return "running"
@@ -106,6 +105,16 @@ class Iteration:
 
         return str(dest_path)
 
+    def get_result_screen(self) -> bytes:
+        """save result image to `dest` as a png"""
+
+        if self.get_status() != "done":
+            return None
+
+        res = ppm_to_bytes(self.res_path)
+
+        return res
+
     def execute(self, executor:concurrent.futures.Executor,
                 on_done:Callable[[],'Iteration']) -> None:
         """sumbits Iteration to Executor"""
@@ -129,7 +138,7 @@ class Iteration:
 
         inp = tmp / "DEFAULT.TLD"
         with open(str(inp), "wb") as f:
-            f.write(self.input.as_bytes())
+            f.write(self.input.bytes)
 
         ini = tmp / "TL.INI"
         with open(str(ini), 'w', encoding='utf-8') as f:
@@ -148,31 +157,38 @@ class Iteration:
         conf.enable_vnc()
         # mount iso + start running
         conf.add_cd(str(iso))
+
         vm = self._mng.get_vm(conf)
 
         logger.debug("Iteration %s initialized VM %s", self.id, vm.id)
-
+        
         # обновляем сд
-        time.sleep(0.5)
+        time.sleep(0.05)
         vm.send_key('cd')
+        time.sleep(0.05)
         vm.send_key(['tab'])
+        time.sleep(0.05)
         vm.send_key(['kp_enter'])
 
         # открываем тягунова
         time.sleep(0.5)
         vm.send_key('2sem')
+        time.sleep(0.25)
         vm.send_key(['tab'])
+        time.sleep(0.25)
         vm.send_key(['kp_enter'])
 
         # сохраняемся
-        time.sleep(2)
+        time.sleep(6)
         vm.make_save("last_iteration")
-        time.sleep(1)
 
         # запускаем расчет в тягунове
-        start_computing(vm)
+        # start_computing(vm)
+        vm.send_key(['f9'])
+        time.sleep(0.25)
+        vm.send_key(['kp_enter'])
+        time.sleep(0.25)
         logger.info("Iteration %s with VM %s started computation", self.id, vm.id)
-
         # проверяем прошел ли экран загрузки
         vm.screendump(self.res_path)
         time.sleep(0.05)
@@ -180,7 +196,7 @@ class Iteration:
         logger.debug("Iteration %s check in %s", self.id, self.res_path)
 
         counter = 0
-        timeout = 15
+        timeout = 35
         while not is_mostly_black(self.res_path):
             logger.debug("Iteration %s with %s \
                   computation time: %i/%i s", self.id, vm.id, counter, timeout)

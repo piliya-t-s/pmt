@@ -4,7 +4,7 @@ RUN apt update
 RUN apt install -y --no-install-recommends \
     qemu-system-i386 \
     qemu-system-gui \
-    qemu-utils \
+    qemu-utils qemu-kvm libvirt-daemon-system virtinst bridge-utils\
     python3 python3-pip
 
 RUN apt install -y --no-install-recommends \
@@ -17,12 +17,13 @@ RUN apt install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt --break-system-packages
 
-RUN mkdir scrdumps
+RUN mkdir shared/scrdumps -p
 COPY tyagunov_sources tyagunov_sources
 COPY drives drives
 COPY main.py .
 COPY modules modules
 COPY start.sh  start.sh
+COPY dist dist
 EXPOSE 5900
 
 CMD ["/start.sh"]

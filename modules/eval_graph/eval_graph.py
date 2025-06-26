@@ -6,6 +6,15 @@ def ppm_to_png(src_path, res_path):
     image = cv2.imread(src_path)
     return cv2.imwrite(res_path, image)
 
+def ppm_to_bytes(path) -> bytes:
+    img = cv2.imread(path)
+    success, encoded_image = cv2.imencode('.png', img)
+
+    if not success:
+        return {"error": "Failed to encode image"}
+    
+    return encoded_image.tobytes()
+
 def get_shape_mask(img, color):
     '''возвращает картинку - маску фигуры цвета color (бгр)'''
 
@@ -214,9 +223,3 @@ def is_mostly_black(image_path, threshold=0.9, black_level=10):
     # print(f"Black pixel ratio: {black_ratio:.2%}")
 
     return black_ratio > threshold
-
-
-# path = r"C:\Users\admin\PycharmProjects\genetyaga\scrdumps\b48ccheck.png"
-# path = r"C:\Users\admin\PycharmProjects\genetyaga\modules\eval_graph\image_2025-05-27_01-19-45.png"
-
-# get_error_mask(path)

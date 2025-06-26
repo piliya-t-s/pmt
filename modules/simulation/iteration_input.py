@@ -1,28 +1,31 @@
+import copy
+
 class IterationInput():
     """IterationInput class is meant to be an abstract class,
     only the derived specific classes as Semestr2Input are to be used"""
+    def __init__(self, inp:dict | list | bytes):
+        if isinstance(inp, dict):
+            self.dict = copy.deepcopy(inp)
+        elif isinstance(inp, bytes):
+            self.dict = self._from_bytes(inp)
+        elif isinstance(inp, list):
+            self.dict = self._from_list(inp)
 
-    def __init__(self, inp:dict):
-        self._dict = inp.copy()
-        self._list = self._parse_dict_to_list(inp)
-        self._bytes = self._parse_dict_to_bytes(inp)
+        self.bytes = self.to_bytes(self.dict)
+        self.list = self.to_bytes(self.dict)
 
-    def as_list(self) -> list:
-        """returns the input as list type"""
-        return self._list
+    @staticmethod
+    def to_list(inp:dict) -> list:
+        return
 
-    def as_dict(self) -> dict:
-        """returns the input as dict type"""
-        return self._dict
+    @staticmethod
+    def to_bytes(inp:dict) -> bytes:
+        return
 
-    def as_bytes(self) -> bytes:
-        """returns the input as bytes representing the save file"""
-        return self._bytes
+    @staticmethod
+    def _from_bytes(inp:bytes) -> bytes:
+        return
 
-    def _parse_dict_to_list(self, inp:dict) -> list:
-        # implemented at children
-        return list(inp)
-
-    def _parse_dict_to_bytes(self, inp:dict):
-        # implemented at children
-        return bytes(inp)
+    @staticmethod
+    def _from_list(inp:list) -> dict:
+        return

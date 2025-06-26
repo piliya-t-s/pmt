@@ -8,5 +8,5 @@ web/.env
 run.bat
 attach.bat
 web/
-scrdumps/*
+shared/*
 __pycache__/

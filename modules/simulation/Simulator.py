@@ -60,6 +60,7 @@ class Simulator(threading.Thread):
     def _parse_input(self, arguments:dict) -> IterationInput:
         # arguments: {type:..., data:Input}
         # cast input type
+        logger.debug("Parsing input %s", arguments)
         if arguments['type'] == "2":
             inp = Semestr2Input(arguments["data"])
         else:
@@ -67,21 +68,6 @@ class Simulator(threading.Thread):
             return None
 
         return inp
-
-    def export_input(self, data:dict, path:str):
-        """creates a file on `path` that is the save file
-        for corresponding program input"""
-
-        inp = self._parse_input(data)
-        res = inp.as_bytes()
-
-        try:
-            with open(path, "wb") as f:
-                f.write(res)
-            return str(path)
-        except Exception as e:
-            logger.error("Error exporting to file %s", str(e), exc_info=True)
-            return None
 
     def submit_iteration(self, arguments: dict) -> Iteration:
         """puts a job into simulator queue"""
