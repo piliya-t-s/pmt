@@ -1,175 +1,7 @@
 ## запуск
 ```
 docker build -t pmt .
-docker run -it --rm -v %cd%\shared:/shared --name pmt -p 127.0.0.1:3000:3000 -p 127.0.0.1:5900:5900 -p 127.0.0.1:3001:3001 -p 127.0.0.1:80:80 pmt 
-```
-
-## server-side socket API
-```
-client -> server
-client <- server
-
-request:
-{ "execute": str, "arguments" : obj }
-
-response:
-{ "command": str, "status": str, "result": obj }
-
-event:
-{ "event": str, "result": response }
-```
-
-#### commands:
-submit_iteration
-запрашивает запуск программы с 
-фиксированными параметрами ("selected": None) //сейчас поддерживается только None
-```
-->
-    {
-        "execute": "submit_iteration", 
-        "arguments" : {
-            "type": "1", "2", "3" // семестр
-            "input": IterationInput,
-            "selected": None | {str: [float]} //str - ключи data : float - значения для подстановки
-        }
-    }
-
-<-
-    {
-        "result": {
-            "id": str | None,
-            "error": None | str
-        },
-        "status": "accepted" | "error"
-    }
-```
-
-fetch_iteration
-запрашивает результаты выполнения программы
-```
-->
-    {
-        "execute": "fetch_iteration", 
-        "arguments" : {
-            "id": str,
-        }
-    }
-
-<-
-    {   
-        "status": "in queue",
-        "result": {
-            "id": str,
-            "input": IterationInput,
-            "output": None
-        }
-    }
-
-<-
-    {   
-        "status": "running",
-        "result": {
-            "id": str,
-            "input": IterationInput,
-            "output": str, //vnc address: "127.0.0.1:{port}"
-        }
-    }
-
-<-
-    {   
-        "status": "done",
-        "result": {
-            "id": str,
-            "input": IterationInput,
-            "output": { //not sure on format yet
-                "sim_error": float
-            }
-        }
-    }
-
-<-
-    {   
-        "status": "error",
-        "result": {
-            "id": str,
-            "input": IterationInput,
-            "output": str, //error message
-        }
-    }
-```
-import_input
-parse input file as IterationInput
-```
-->
-    {
-        "execute": "import_input", 
-        "arguments" : {
-            "path": str
-        }
-    }
-
-<-
-    {   
-        "status": "done" | "error,
-        "result": {
-            "data": IterationInput | None
-        }
-    }
-```
-
-export_input
-save json input as a program save file
-```
-->
-    {
-        "execute": "export_input", 
-        "arguments" : {
-            "data": IterationInput,
-            "path": str
-        }
-    }
-
-<-
-    {   
-        "status": "done" | "error,
-        "result": {
-            "data": IterationInput | None,
-            "path": str | None
-        }
-    }
-```
-
-export_result
-save Iteration result as .png
-```
-->
-    {
-        "execute": "export_result", 
-        "arguments" : {
-            "id": str,
-            "path": str
-        }
-    }
-
-<-
-    {   
-        "status": "done" | "error",
-        "result": {
-            "id": str | None,
-            "path": str | None
-        }
-    }
-```
-
-### events
-iteration_update
-iteration status update
-```
-<-
-    {   
-        "event": "iteration_update",
-        "result": fetch_iteration // corresponding fetch_iteration result
-    } 
+docker run -it --rm -v %cd%\shared:/shared --name pmt  -p 127.0.0.1:80:80 -p 127.0.0.1:5900:5900 pmt  
 ```
 
 ## Simulator class
@@ -256,11 +88,11 @@ sem2inp = {
     "Ry": float,
     "Tf": float,
     "Кд": float,
+    "Тип траектории": int, # 0 - прямая,  1 - окружность
     "Радиус": float,
     "Скорость": float,
     "Отклонение": float,
-    "Время": float,
-    "Тип траектории": int # 0 - прямая,  1 - окружность
+    "Время": float
 }
 
 

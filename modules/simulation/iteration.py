@@ -221,7 +221,10 @@ class Iteration:
 
         # # считаем ошибку
         if self.input.dict["Тип траектории"] == 1:
-            res = get_error_mask(self.res_path)
+            try:
+                res = get_error_mask(self.res_path)
+            except Exception:
+                res = -1
         else:
             res = -1
             
