@@ -215,7 +215,10 @@ class Iteration:
             time.sleep(0.05)
             vm.screendump(self.res_path)
             time.sleep(0.85)
-
+        
+        # wait a bit more if check caught image mid drawing
+        time.sleep(0.1)
+        vm.screendump(self.res_path)
         vm.stop()
 
 
