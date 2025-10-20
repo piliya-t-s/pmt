@@ -8,4 +8,6 @@ run.bat
 attach.bat
 web/
 shared/*
+*.bat
+*.tar
 __pycache__/

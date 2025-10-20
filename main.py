@@ -106,7 +106,7 @@ async def fetch_iteration(iter_id:str):
     }
 
     i = sim.fetch_iteration(iter_id)
-    
+
     # means there were an error fetching
     if i is None:
         response["status"] = "error"
@@ -221,27 +221,27 @@ async def import_input(file: UploadFile = File(...)):
     #     headers={"Content-Disposition": "attachment; filename=default.TLD"},
     # )
 
-STATIC_DIR_PATH = "/dist"
+# STATIC_DIR_PATH = "/dist"
 # Mount static under a helper path (not directly exposed)
-static_app = StaticFiles(directory=STATIC_DIR_PATH, html=True)
-app.mount("/__static", static_app)
+# static_app = StaticFiles(directory=STATIC_DIR_PATH, html=True)
+# app.mount("/__static", static_app)
 
 # Middleware to serve static files for anything else except `/api`
-@app.middleware("http")
-async def custom_static_middleware(request: Request, call_next):
-    path = request.url.path
+# @app.middleware("http")
+# async def custom_static_middleware(request: Request, call_next):
+#     path = request.url.path
 
-    # If starts with /api, just forward to normal handlers
-    if path.startswith("/api"):
-        return await call_next(request)
+#     # If starts with /api, just forward to normal handlers
+#     if path.startswith("/api"):
+#         return await call_next(request)
 
-    # Otherwise, try to serve from static
-    static_path = os.path.join(STATIC_DIR_PATH, path.lstrip("/"))
-    if os.path.isfile(static_path):
-        return FileResponse(static_path)
+#     # Otherwise, try to serve from static
+#     static_path = os.path.join(STATIC_DIR_PATH, path.lstrip("/"))
+#     if os.path.isfile(static_path):
+#         return FileResponse(static_path)
 
-    # Fallback to index.html (for SPAs)
-    return FileResponse("dist/index.html")
+#     # Fallback to index.html (for SPAs)
+#     return FileResponse("dist/index.html")
 
 if __name__ == "__main__":
     logging.basicConfig(

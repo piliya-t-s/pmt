@@ -23,7 +23,7 @@ COPY drives drives
 COPY main.py .
 COPY modules modules
 COPY start.sh  start.sh
-COPY dist dist
+
 EXPOSE 5900
 
 CMD ["/start.sh"]
