@@ -80,7 +80,11 @@ class VMManager():
 
     def request_port(self) -> int:
         """get a free port from a pool"""
-        return self._ports.get()
+        try:
+            port = self._ports.get()
+            return port
+        except queue.Empty:
+            return None 
 
     def return_port(self, port:int) -> None:
         """return a port to the pool"""

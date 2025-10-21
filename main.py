@@ -53,6 +53,7 @@ class ResultModel(BaseModel):
 # ```
 
 # If needed: detect HTTPS using the `X-Forwarded-Proto` header
+# это вообще надо?
 @app.middleware("http")
 async def detect_https(request: Request, call_next):
     if request.headers.get("x-forwarded-proto") == "https":
