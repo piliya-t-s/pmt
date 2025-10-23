@@ -13,27 +13,27 @@ from modules.simulation.semestr2_input import Semestr2Input
 
 logger = logging.getLogger(__name__)
 
-def hover_to_modelirovanie(vm):
-    """наводит мышку на кнопку Моделирование"""
-    vm.move_mouse_rel(-1000, -1000)
-    time.sleep(0.1)
-    vm.move_mouse_rel(50, 0)
-    time.sleep(0.12)
+# def hover_to_modelirovanie(vm):
+#     """наводит мышку на кнопку Моделирование"""
+#     vm.move_mouse_rel(-1000, -1000)
+#     time.sleep(0.2)
+#     vm.move_mouse_rel(50, 0)
+#     time.sleep(0.22)
 
-def start_computing(vm):
-    """запускает симуляцию в программе"""
+# def start_computing(vm):
+#     """запускает симуляцию в программе"""
 
-    time.sleep(0.1)
-    hover_to_modelirovanie(vm)
-    time.sleep(0.1)
-    vm.l_click()
-    time.sleep(0.1)
-    vm.move_mouse_rel(0, 36)
-    time.sleep(0.1)
-    vm.l_click()
-    time.sleep(0.1)
-    vm.send_key(['kp_enter'])
-    time.sleep(0.1)
+#     time.sleep(0.35)
+#     hover_to_modelirovanie(vm)
+#     time.sleep(0.35)
+#     vm.l_click()
+#     time.sleep(0.35)
+#     vm.move_mouse_rel(0, 36)
+#     time.sleep(0.35)
+#     vm.l_click()
+#     time.sleep(0.35)
+#     vm.send_key(['kp_enter'])
+#     time.sleep(0.35)
 
 
 class Iteration:
@@ -161,7 +161,7 @@ class Iteration:
         vm = self._mng.get_vm(conf)
 
         logger.debug("Iteration %s initialized VM %s", self.id, vm.id)
-        
+
         # обновляем сд
         time.sleep(0.05)
         vm.send_key('cd')
@@ -179,7 +179,8 @@ class Iteration:
         vm.send_key(['kp_enter'])
 
         # сохраняемся
-        time.sleep(6)
+        time.sleep(15)
+        # long in prod
         vm.make_save("last_iteration")
 
         # запускаем расчет в тягунове

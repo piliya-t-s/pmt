@@ -63,7 +63,9 @@ class VMManager():
         # let it init
         time.sleep(0.5)
         vm.send_key(["kp_enter"])
-        time.sleep(15)
+
+        time.sleep(25)
+        # time.sleep(15) #longer in prod
 
         # save dump
         default_img_dump = self.SOURCES_PATH / "default.dump"
