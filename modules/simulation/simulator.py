@@ -23,6 +23,10 @@ class Simulator(threading.Thread):
         self._iterations_lock = threading.Lock()
         self._iterations = {}
 
+        # трекер сессий
+        self._iterations_lock = threading.Lock()
+        self._iterations = {}
+
         # флаг остановки потока класса
         self._stop = threading.Event()
         self._stop.clear()
@@ -85,11 +89,22 @@ class Simulator(threading.Thread):
                 # or create and save iteration
                 iteration = Iteration(inp, self.vm_manager)
                 logger.debug("Created iteration %s", iteration.id)
+                iteration.interactive = arguments['interactive']
                 self._iterations[iteration.id] = iteration
 
         self._handle_task(iteration)
 
         return iteration
+
+    def stop_iteration(self, _id:str):
+        try:
+            it = self.fetch_iteration(_id)
+
+            it.vm.stop()
+
+            self._iterations.pop(_id)
+        except:
+            return
 
     def fetch_iteration(self, _id:str) -> Iteration | None:
         """retrives an iteration from tracker"""

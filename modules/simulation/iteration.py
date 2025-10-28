@@ -52,6 +52,7 @@ class Iteration:
         self.id = self.generate_id(self.input)
         Path("shared/scrdumps/").mkdir(parents=True, exist_ok=True)
         self.res_path = "shared/scrdumps/" + self.id + "check"
+        self.interactive = False
 
     @staticmethod
     def generate_id(inp:IterationInput) -> str:
@@ -119,8 +120,68 @@ class Iteration:
                 on_done:Callable[[],'Iteration']) -> None:
         """sumbits Iteration to Executor"""
 
-        self._future = executor.submit(self._run)
+        if self.interactive:
+            self._future = executor.submit(self._run_interactive)
+        else:
+            self._future = executor.submit(self._run)
         self._done_callback = on_done
+
+    def _run_interactive(self):
+        logger.info("Iteration %s started executing", self.id)
+
+        # create ISO
+        tmp = Path('/tmp') / "iters"/ self.id
+        tmp.mkdir(parents=True, exist_ok=True)
+
+        inp = tmp / "DEFAULT.TLD"
+        with open(str(inp), "wb") as f:
+            f.write(self.input.bytes)
+
+        ini = tmp / "TL.INI"
+        with open(str(ini), 'w', encoding='utf-8') as f:
+            f.write("[Configuration]\n")
+            f.write("Last name=D:\\DEFAULT.TLD")
+
+        sources = Path('/tyagunov_sources/tl')
+        iso = tmp / "inp.ISO"
+
+        self._mng.create_iso([sources, inp, ini], iso)
+        logger.debug("Iteration %s created ISO input %s", self.id, str(iso))
+
+        # ==== config vm
+        # default vm
+        conf = self._mng.default_config()
+        conf.enable_vnc()
+        # mount iso + start running
+        conf.add_cd(str(iso))
+
+        vm = self._mng.get_vm(conf)
+        self.vnc_port = vm.vnc_port
+        logger.debug("Iteration %s initialized VM %s", self.id, vm.id)
+
+        # обновляем сд
+        time.sleep(0.05)
+        vm.send_key('cd')
+        time.sleep(0.05)
+        vm.send_key(['tab'])
+        time.sleep(0.05)
+        vm.send_key(['kp_enter'])
+
+        # открываем тягунова
+        time.sleep(0.5)
+        vm.send_key('2sem')
+        time.sleep(0.25)
+        vm.send_key(['tab'])
+        time.sleep(0.25)
+        vm.send_key(['kp_enter'])
+
+        # сохраняемся
+        time.sleep(15)
+        # long in prod
+        vm.make_save("last_iteration")
+        time.sleep(1500)
+
+        return 0, 'done'
 
     def _run(self) -> tuple[float, str]:
         """starts an iteration
@@ -130,6 +191,7 @@ class Iteration:
             logger.warning("only sem2 supported now, given %s", str(type(self.input)))
             return None
 
+        self.vnc_port = vm.vnc_port
         logger.info("Iteration %s started executing", self.id)
 
         # create ISO

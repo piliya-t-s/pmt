@@ -7,6 +7,7 @@ import websockets
 import io
 import os
 import uvicorn
+from typing import Optional
 from fastapi import FastAPI, File, UploadFile, Request
 from pydantic import BaseModel, create_model
 from fastapi.staticfiles import StaticFiles
@@ -34,7 +35,7 @@ class ResultModel(BaseModel):
 # ```
 # ->
 #     {
-#         "execute": "submit_iteration", 
+#         "execute": "submit_iteration",
 #         "arguments" : {
 #             "type": "1", "2", "3" // семестр
 #             "input": IterationInput,
@@ -66,6 +67,7 @@ class BaseResponse(BaseModel):
 
 class SubmitIterationRequest(BaseModel):
     type: str
+    interactive: Optional[bool] = False
     selected: list[str] | None
     data: Semestr2InputModel
 
