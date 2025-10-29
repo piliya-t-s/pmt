@@ -5,7 +5,7 @@ RUN apt install -y --no-install-recommends \
     qemu-system-i386 \
     qemu-system-gui \
     qemu-utils qemu-kvm libvirt-daemon-system virtinst bridge-utils\
-    python3 python3-pip novnc websockify
+    python3 python3-pip
 
 RUN apt install -y --no-install-recommends \
     mtools dosfstools mkisofs\
