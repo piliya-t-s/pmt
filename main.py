@@ -161,6 +161,8 @@ def get_image(iter_id: str):
         media_type="image/png"
     )
 
+
+# rename
 @app.post("/api/export_input/")
 async def export_input(inp:Semestr2InputModel):
     response = {
@@ -188,6 +190,7 @@ async def export_input(inp:Semestr2InputModel):
         headers={"Content-Disposition": f"attachment; filename={_id}.TLD"},
     )
 
+# rename
 @app.post("/api/import_input/")
 async def import_input(file: UploadFile = File(...)):
     response = {

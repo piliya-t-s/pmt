@@ -191,7 +191,7 @@ class Iteration:
             logger.warning("only sem2 supported now, given %s", str(type(self.input)))
             return None
 
-        self.vnc_port = vm.vnc_port
+        
         logger.info("Iteration %s started executing", self.id)
 
         # create ISO
@@ -221,7 +221,7 @@ class Iteration:
         conf.add_cd(str(iso))
 
         vm = self._mng.get_vm(conf)
-
+        self.vnc_port = vm.vnc_port
         logger.debug("Iteration %s initialized VM %s", self.id, vm.id)
 
         # обновляем сд

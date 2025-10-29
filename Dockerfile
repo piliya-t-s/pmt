@@ -5,7 +5,7 @@ RUN apt install -y --no-install-recommends \
     qemu-system-i386 \
     qemu-system-gui \
     qemu-utils qemu-kvm libvirt-daemon-system virtinst bridge-utils\
-    python3 python3-pip
+    python3 python3-pip novnc websockify
 
 RUN apt install -y --no-install-recommends \
     mtools dosfstools mkisofs\
@@ -25,6 +25,6 @@ COPY modules modules
 COPY start.sh  start.sh
 
 EXPOSE 5900
-
+# automake start.sh executable
 CMD ["/start.sh"]
 # CMD ["tail", "-f"]

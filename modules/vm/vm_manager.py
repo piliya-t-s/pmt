@@ -39,6 +39,8 @@ class VMManager():
         # набор портов 5900-6000
         self._ports = queue.LifoQueue()
         for p in range(6000, 5899, -1):
+            # TEMP
+            # p = p - 100
             self._ports.put(p)
 
         # лок на файлы дисков

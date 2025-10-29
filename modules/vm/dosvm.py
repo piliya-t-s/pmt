@@ -33,6 +33,7 @@ class DosVM:
         self.on_stop: Callable = None
         self._socket: socket.socket
         self._process: subprocess.Popen
+        self._ws_process: subprocess.Popen
         self.vnc_port: int = None
 
     def set_stop_callback(self, callback:Callable):
@@ -82,7 +83,7 @@ class DosVM:
 
         # base args + boot-specific + config based args assembled
         cmd = self.base_cmd + config_args + custom_args
-
+        
         # start
         try:
             logger.debug("VM %s booting with %s", self.id, str(cmd))
@@ -106,6 +107,15 @@ class DosVM:
         self._socket.sendall(b'{"execute":"cont"}')
         self.l_click()
 
+        # START WS VNC
+        if self.vnc_port:
+            cmd = [
+                "websockify",
+                "-v",
+                f"0.0.0.0:{self.vnc_port+100}",           # WebSocket listen port
+                f"127.0.0.1:{self.vnc_port}"  # VNC server target
+            ]
+        self._ws_process = subprocess.Popen(cmd)
         return self
 
     def stop(self) -> None:
@@ -120,6 +130,9 @@ class DosVM:
 
         if self._process.poll() is None:
             self._process.terminate()
+        
+        if self._ws_process.poll() is None:
+            self._ws_process.terminate()
 
         self.vnc_port = None
         self._process = None
